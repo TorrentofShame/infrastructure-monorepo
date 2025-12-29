@@ -16,6 +16,7 @@ Optional:
 - `kickstart_template` / `autoyast_template`
 - `bios_boot_image`, `boot_catalog`, `efi_boot_image`
 - `storage` map to define disks/partitions (including LUKS)
+- `host_name` to load per-host storage from `host_vars/<host>.yml`
 
 ## PXE/iPXE
 
@@ -38,6 +39,20 @@ Required:
 Template lives at `packer/template.pkr.hcl`.
 
 By default the playbook renders a Kickstart/AutoYaST answer file into a temp dir and passes it to Packer.
+
+### Per-host storage
+
+Use `host_name` to load per-host storage (falls back to `group_vars/all.yml` defaults if omitted).
+
+Example:
+
+```
+ansible-playbook playbooks/iso_build.yml -e "host_name=web01 os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_iso=web01.iso"
+```
+
+```
+ansible-playbook playbooks/image_build.yml -e "host_name=web01 image_build_method=packer os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_image=web01"
+```
 
 ## CI Jobs
 

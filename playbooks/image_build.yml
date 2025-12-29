@@ -9,6 +9,21 @@
     kickstart_template: "{{ kickstart_template | default('templates/iso/kickstart.ks.j2') }}"
     autoyast_template: "{{ autoyast_template | default('templates/iso/autoyast.xml.j2') }}"
   tasks:
+    - name: Load global defaults
+      ansible.builtin.include_vars:
+        file: group_vars/all.yml
+        name: global_defaults
+
+    - name: Load host vars
+      ansible.builtin.include_vars:
+        file: "host_vars/{{ host_name }}.yml"
+        name: host_config
+      when: host_name is defined and host_name | length > 0
+
+    - name: Resolve storage config
+      ansible.builtin.set_fact:
+        storage: "{{ host_config.storage | default(global_defaults.storage) }}"
+
     - name: Validate image build inputs
       ansible.builtin.assert:
         that:
