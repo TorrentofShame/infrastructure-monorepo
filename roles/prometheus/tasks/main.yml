@@ -1,0 +1,65 @@
+- name: Resolve scrape targets
+  ansible.builtin.set_fact:
+    prometheus_resolved_targets: >-
+      {{ prometheus.targets | default([]) | length > 0
+         | ternary(prometheus.targets,
+                  groups['all'] | default([])
+                  | map('extract', hostvars, 'ansible_host')
+                  | map('default', '')
+                  | map('regex_replace', '$', ':' ~ prometheus.node_exporter_port)
+                  | list) }}
+
+- name: Install prometheus package
+  ansible.builtin.package:
+    name: "{{ prometheus.package }}"
+    state: present
+  when:
+    - prometheus.enabled | bool
+    - prometheus.install_packages | bool
+
+- name: Ensure prometheus config directory exists
+  ansible.builtin.file:
+    path: /etc/prometheus
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: prometheus.enabled | bool
+
+- name: Ensure prometheus rules directory exists
+  ansible.builtin.file:
+    path: "{{ prometheus.rules_path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: prometheus.enabled | bool
+
+- name: Configure prometheus
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ prometheus.config_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: prometheus.enabled | bool
+  notify: Restart prometheus
+
+- name: Configure alerting rules
+  ansible.builtin.template:
+    src: "rules/alerts.yml.j2"
+    dest: "{{ prometheus.rules_path }}/alerts.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  when: prometheus.enabled | bool
+  notify: Restart prometheus
+
+- name: Ensure prometheus service is enabled and started
+  ansible.builtin.service:
+    name: "{{ prometheus.service }}"
+    state: started
+    enabled: true
+  when:
+    - prometheus.enabled | bool
+    - prometheus.manage_service | bool

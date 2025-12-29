@@ -47,3 +47,13 @@ def test_redis_service(host, host_roles):
 def test_node_exporter_service(host, host_roles):
     if "node_exporter" in host_roles:
         _service_running_if_installed(host, "prometheus-node-exporter", "node_exporter")
+
+
+def test_prometheus_service(host, host_roles):
+    if "prometheus" in host_roles:
+        _service_running_if_installed(host, "prometheus", "prometheus")
+
+
+def test_alertmanager_service(host, host_roles):
+    if "alertmanager" in host_roles:
+        _service_running_if_installed(host, "alertmanager", "alertmanager")

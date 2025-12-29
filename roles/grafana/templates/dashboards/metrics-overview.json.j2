@@ -1,0 +1,74 @@
+{
+  "uid": "metrics-overview",
+  "title": "Metrics Overview",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["metrics", "prometheus"],
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "instance",
+        "type": "query",
+        "datasource": "{{ grafana.dashboards.metrics_datasource }}",
+        "query": "label_values(up, instance)",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": { "selected": false, "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Targets Up",
+      "datasource": "{{ grafana.dashboards.metrics_datasource }}",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "sum(up)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeSeries",
+      "title": "CPU Usage",
+      "datasource": "{{ grafana.dashboards.metrics_datasource }}",
+      "gridPos": { "x": 6, "y": 0, "w": 18, "h": 8 },
+      "targets": [
+        {
+          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeSeries",
+      "title": "Memory Used",
+      "datasource": "{{ grafana.dashboards.metrics_datasource }}",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / 1024 / 1024 / 1024",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeSeries",
+      "title": "Disk Usage",
+      "datasource": "{{ grafana.dashboards.metrics_datasource }}",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "(node_filesystem_size_bytes{fstype!~\"tmpfs|fuse.lxcfs\"} - node_filesystem_free_bytes{fstype!~\"tmpfs|fuse.lxcfs\"}) / 1024 / 1024 / 1024",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

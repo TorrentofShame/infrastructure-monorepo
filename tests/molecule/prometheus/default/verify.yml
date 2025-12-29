@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check prometheus config exists
+      ansible.builtin.stat:
+        path: /etc/prometheus/prometheus.yml
+      register: prom_cfg
+
+    - name: Assert prometheus config exists
+      ansible.builtin.assert:
+        that:
+          - prom_cfg.stat.exists

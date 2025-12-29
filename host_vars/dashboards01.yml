@@ -40,6 +40,11 @@ grafana:
       access: proxy
       url: http://loki01.example.local:3100
       is_default: true
+    - name: Prometheus
+      type: prometheus
+      access: proxy
+      url: http://prometheus01.example.local:9090
+      is_default: false
 rsyslog_forwarder:
   enabled: true
   collector_host: log-collector01.example.local

@@ -30,6 +30,16 @@
     - rsyslog_collector.listen_tcp | bool
   notify: Restart rsyslog
 
+- name: Configure rsyslog remote storage
+  ansible.builtin.template:
+    src: remote.conf.j2
+    dest: /etc/rsyslog.d/20-remote.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: rsyslog_collector.enabled | bool
+  notify: Restart rsyslog
+
 - name: Ensure log collector service is enabled and started
   ansible.builtin.service:
     name: "{{ rsyslog_collector.service }}"

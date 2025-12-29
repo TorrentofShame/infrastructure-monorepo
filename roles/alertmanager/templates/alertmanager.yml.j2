@@ -1,0 +1,28 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: {{ alertmanager.route.receiver }}
+  group_wait: {{ alertmanager.route.group_wait }}
+  group_interval: {{ alertmanager.route.group_interval }}
+  repeat_interval: {{ alertmanager.route.repeat_interval }}
+
+receivers:
+{% for receiver in alertmanager.receivers %}
+  - name: {{ receiver.name }}
+{% if receiver.email_configs %}
+    email_configs:
+{% for email in receiver.email_configs %}
+      - to: {{ email.to }}
+        from: {{ email.from }}
+        smarthost: {{ email.smarthost }}
+        require_tls: {{ email.require_tls | default(true) | lower }}
+{% endfor %}
+{% endif %}
+{% if receiver.webhook_configs %}
+    webhook_configs:
+{% for hook in receiver.webhook_configs %}
+      - url: {{ hook.url }}
+{% endfor %}
+{% endif %}
+{% endfor %}

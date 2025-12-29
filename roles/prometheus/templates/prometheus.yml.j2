@@ -1,0 +1,22 @@
+global:
+  scrape_interval: {{ prometheus.scrape_interval }}
+  evaluation_interval: {{ prometheus.evaluation_interval }}
+
+alerting:
+  alertmanagers:
+    - static_configs:
+{% for target in prometheus.alertmanager_targets %}
+        - targets: [\"{{ target }}\"]
+{% endfor %}
+
+rule_files:
+{% for rule in prometheus.rule_files %}
+  - {{ prometheus.rules_path }}/{{ rule }}
+{% endfor %}
+
+scrape_configs:
+  - job_name: node_exporter
+    static_configs:
+{% for target in prometheus_resolved_targets %}
+      - targets: ["{{ target }}"]
+{% endfor %}

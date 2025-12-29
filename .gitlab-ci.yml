@@ -52,6 +52,14 @@ testinfra:
   script:
     - pytest -q tests/testinfra
 
+integration:
+  stage: test
+  rules:
+    - if: '$RUN_INTEGRATION == "true"'
+  script:
+    - ansible-playbook playbooks/configure.yml -i inventories/staging/hosts.yml --limit "freeipa01"
+    - ansible-playbook playbooks/configure.yml -i inventories/staging/hosts.yml --limit "log-collector01,loki01,prometheus01,dashboards01"
+
 compliance:
   stage: compliance
   rules:
