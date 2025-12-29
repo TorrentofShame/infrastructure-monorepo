@@ -1,3 +1,6 @@
+# Build disk images (Packer) with optional offline configuration.
+# Purpose: create bootable images for RHEL/SLES using templates.
+# Usage: ansible-playbook playbooks/image_build.yml -e "image_build_method=packer os_family=rhel os_version=8.10 source_iso=/path.iso output_image=rhel-image"
 - name: Build disk image
   hosts: localhost
   connection: local

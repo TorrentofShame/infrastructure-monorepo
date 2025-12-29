@@ -1,3 +1,6 @@
+# Build unattended ISO images with embedded offline Ansible bundle.
+# Purpose: generate per-host ISO media for RHEL/SLES installs.
+# Usage: ansible-playbook playbooks/iso_build.yml -e "host_name=web01 os_family=rhel os_version=8.10 source_iso=/path.iso output_iso=web01.iso"
 - name: Build unattended ISO
   hosts: localhost
   connection: local

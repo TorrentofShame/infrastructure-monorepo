@@ -1,3 +1,6 @@
+# Provision or update VMs in vSphere from host vars.
+# Purpose: deploy test or staging VMs using templates/disks/networks.
+# Usage: ansible-playbook playbooks/vsphere_deploy.yml -i inventories/staging/hosts.yml --limit "testdp_vsphere01"
 - name: Deploy or update VMs in vSphere
   hosts: localhost
   connection: local

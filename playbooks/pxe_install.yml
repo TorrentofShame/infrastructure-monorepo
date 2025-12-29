@@ -1,3 +1,6 @@
+# Render PXE/iPXE configs and unattended answer files.
+# Purpose: generate per-host boot configs and Kickstart/AutoYaST files.
+# Usage: ansible-playbook playbooks/pxe_install.yml -i inventories/staging/hosts.yml -e "pxe_output_dir=/srv/pxe"
 - name: Orchestrate PXE installs
   hosts: localhost
   connection: local

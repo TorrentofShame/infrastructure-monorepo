@@ -1,3 +1,6 @@
+# Configure hosts with roles defined in host vars.
+# Purpose: apply baseline and service roles to target hosts.
+# Usage: ansible-playbook -i inventories/staging/hosts.yml playbooks/configure.yml
 - name: Configure hosts
   hosts: all
   gather_facts: true

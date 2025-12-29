@@ -1,3 +1,6 @@
+# Collect STIG hardening reports from hosts.
+# Purpose: fetch /var/lib/infra/stig-report.yml for compliance evidence.
+# Usage: ansible-playbook playbooks/compliance_report.yml -i inventories/staging/hosts.yml
 - name: Collect STIG reports
   hosts: all
   gather_facts: false

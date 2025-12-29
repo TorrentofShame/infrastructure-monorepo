@@ -1,3 +1,6 @@
+# Run OpenSCAP scans on selected hosts.
+# Purpose: generate XCCDF results and HTML reports for compliance checks.
+# Usage: ansible-playbook playbooks/openscap_scan.yml -i inventories/staging/hosts.yml --limit "openscap_targets"
 - name: Run OpenSCAP scan
   hosts: openscap_targets
   gather_facts: true
