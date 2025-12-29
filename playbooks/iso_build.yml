@@ -12,6 +12,8 @@
     bios_boot_image: "{{ bios_boot_image | default('isolinux/isolinux.bin') }}"
     boot_catalog: "{{ boot_catalog | default('isolinux/boot.cat') }}"
     efi_boot_image: "{{ efi_boot_image | default('EFI/BOOT/BOOTX64.EFI') }}"
+    iso_bundle_dir: "{{ iso_root_dir }}/infra"
+    iso_bundle_offline_dir: "{{ iso_bundle_dir }}/offline"
     boot_cfg_paths:
       rhel:
         - isolinux/isolinux.cfg
@@ -34,6 +36,12 @@
     - name: Resolve storage config
       ansible.builtin.set_fact:
         storage: "{{ host_config.storage | default(global_defaults.storage) }}"
+
+    - name: Prepare offline bundle metadata
+      ansible.builtin.set_fact:
+        offline_roles: "{{ host_config.roles | default([]) }}"
+        offline_extra_vars: "{{ host_config | combine({'roles': host_config.roles | default([])}) }}"
+      when: host_name is defined and host_name | length > 0
 
     - name: Validate ISO build inputs
       ansible.builtin.assert:
@@ -69,6 +77,48 @@
         path: "{{ iso_root_dir }}/.extracted"
         state: touch
         mode: "0644"
+
+    - name: Ensure offline bundle directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ iso_bundle_dir }}"
+        - "{{ iso_bundle_offline_dir }}"
+      when: host_name is defined and host_name | length > 0
+
+    - name: Copy offline bundle content into ISO
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ iso_bundle_dir }}/"
+        mode: "0755"
+      loop:
+        - ansible.cfg
+        - playbooks
+        - roles
+        - group_vars
+        - host_vars
+        - templates
+      when: host_name is defined and host_name | length > 0
+
+    - name: Write offline inventory for ISO
+      ansible.builtin.copy:
+        dest: "{{ iso_bundle_offline_dir }}/hosts.yml"
+        content: |
+          all:
+            hosts:
+              localhost:
+                ansible_connection: local
+        mode: "0644"
+      when: host_name is defined and host_name | length > 0
+
+    - name: Write offline extra vars for ISO
+      ansible.builtin.copy:
+        dest: "{{ iso_bundle_offline_dir }}/extra-vars.yml"
+        content: "{{ offline_extra_vars | to_nice_yaml }}"
+        mode: "0600"
+      when: host_name is defined and host_name | length > 0
 
     - name: Render answer file (Kickstart)
       ansible.builtin.template:

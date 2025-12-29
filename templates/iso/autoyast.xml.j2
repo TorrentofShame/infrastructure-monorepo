@@ -46,5 +46,30 @@
     <patterns>
       <pattern>base</pattern>
     </patterns>
+    <packages>
+      <package>ansible</package>
+    </packages>
   </software>
+  <scripts>
+    <script>
+      <filename>post_install_ansible.sh</filename>
+      <interpreter>shell</interpreter>
+      <chrooted config:type="boolean">true</chrooted>
+      <source><![CDATA[
+if [ -d /run/install/repo/infra ]; then
+  mkdir -p /opt/infra
+  cp -a /run/install/repo/infra/. /opt/infra/
+  if command -v zypper >/dev/null 2>&1; then
+    zypper --non-interactive install ansible || true
+  fi
+  if command -v ansible-playbook >/dev/null 2>&1; then
+    cd /opt/infra
+    ANSIBLE_CONFIG=/opt/infra/ansible.cfg \
+      ansible-playbook -i /opt/infra/offline/hosts.yml playbooks/configure.yml \
+      -e @/opt/infra/offline/extra-vars.yml || true
+  fi
+fi
+      ]]></source>
+    </script>
+  </scripts>
 </profile>

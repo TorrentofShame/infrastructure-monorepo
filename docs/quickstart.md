@@ -9,6 +9,8 @@
    - `ansible-playbook -i inventories/staging/hosts.yml playbooks/configure.yml`
 
 Optional:
+- Build an unattended ISO with offline post-install Ansible:
+  - `ansible-playbook playbooks/iso_build.yml -e "host_name=web01 os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_iso=web01.iso"`
 - Enable Molecule tests with `RUN_MOLECULE=true` in CI.
 - Enable compliance scanning with `RUN_COMPLIANCE=true` in CI.
 - Enable report collection with `RUN_COMPLIANCE_REPORT=true` in CI.

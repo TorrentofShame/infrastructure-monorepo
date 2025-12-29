@@ -24,8 +24,23 @@ autopart
 
 %packages --ignoremissing
 @^minimal-environment
+ansible-core
 %end
 
 %post --log=/root/ks-post.log
-# Custom post-install tasks can be inserted here.
+if [ -d /run/install/repo/infra ]; then
+  mkdir -p /opt/infra
+  cp -a /run/install/repo/infra/. /opt/infra/
+  if command -v dnf >/dev/null 2>&1; then
+    dnf -y install ansible-core || true
+  elif command -v yum >/dev/null 2>&1; then
+    yum -y install ansible || true
+  fi
+  if command -v ansible-playbook >/dev/null 2>&1; then
+    cd /opt/infra
+    ANSIBLE_CONFIG=/opt/infra/ansible.cfg \
+      ansible-playbook -i /opt/infra/offline/hosts.yml playbooks/configure.yml \
+      -e @/opt/infra/offline/extra-vars.yml || true
+  fi
+fi
 %end

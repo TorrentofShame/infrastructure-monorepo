@@ -10,6 +10,8 @@ Artifact layout:
 - Naming: `<hostname>.iso` or `output_iso` value
 - Example path: `/tmp/iso-output/web01.iso`
 
+When `host_name` is provided, the ISO embeds an offline Ansible bundle under `/infra` and runs the host's roles post-install.
+
 Required variables:
 
 - `os_family` (rhel|sles)
