@@ -62,6 +62,8 @@ Template lives at `packer/template.pkr.hcl`.
 
 By default the playbook renders a Kickstart/AutoYaST answer file into a temp dir and passes it to Packer.
 
+If `host_name` points to a host with `deploy_method: iscsi_image`, the host's Ansible roles are applied during the Packer build.
+
 ### Per-host storage
 
 Use `host_name` to load per-host storage (falls back to `group_vars/all.yml` defaults if omitted).

@@ -12,6 +12,9 @@ variable "os_family" { type = string }
 variable "os_version" { type = string }
 variable "answer_file" { type = string }
 variable "output_dir" { type = string }
+variable "ansible_enabled" { type = bool, default = false }
+variable "ansible_playbook" { type = string, default = "" }
+variable "ansible_extra_vars_file" { type = string, default = "" }
 
 locals {
   boot_command = var.os_family == "sles" ? [
@@ -37,4 +40,16 @@ source "qemu" "linux" {
 
 build {
   sources = ["source.qemu.linux"]
+
+  dynamic "provisioner" {
+    for_each = var.ansible_enabled ? [1] : []
+    content {
+      type           = "ansible"
+      playbook_file  = var.ansible_playbook
+      extra_arguments = [
+        "--extra-vars",
+        "@${var.ansible_extra_vars_file}",
+      ]
+    }
+  }
 }

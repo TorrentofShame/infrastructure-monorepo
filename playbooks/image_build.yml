@@ -24,6 +24,21 @@
       ansible.builtin.set_fact:
         storage: "{{ host_config.storage | default(global_defaults.storage) }}"
 
+    - name: Determine if image should be preconfigured with host roles
+      ansible.builtin.set_fact:
+        image_apply_roles: "{{ (host_config.deploy_method | default('')) == 'iscsi_image' }}"
+        image_ansible_playbook: "{{ playbook_dir }}/configure.yml"
+        image_ansible_vars_file: "{{ image_work_dir }}/ansible-extra-vars.yml"
+        image_ansible_extra_vars: "{{ host_config }}"
+      when: host_name is defined and host_name | length > 0
+
+    - name: Write ansible extra vars for image provisioning
+      ansible.builtin.copy:
+        dest: "{{ image_ansible_vars_file }}"
+        content: "{{ image_ansible_extra_vars | to_nice_yaml }}"
+        mode: "0600"
+      when: image_apply_roles | default(false) | bool
+
     - name: Validate image build inputs
       ansible.builtin.assert:
         that:
@@ -71,6 +86,11 @@
         -var \"os_version={{ os_version }}\"
         -var \"answer_file={{ answer_file | default(os_family == 'rhel' | ternary('ks.cfg', 'autoinst.xml')) }}\"
         -var \"output_dir={{ image_output_dir }}\"
+        {% if image_apply_roles | default(false) %}
+        -var \"ansible_enabled=true\"
+        -var \"ansible_playbook={{ image_ansible_playbook }}\"
+        -var \"ansible_extra_vars_file={{ image_ansible_vars_file }}\"
+        {% endif %}
         {{ packer_template }}
       args:
         chdir: "{{ image_work_dir }}"
