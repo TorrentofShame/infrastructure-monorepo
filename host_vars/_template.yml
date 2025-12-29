@@ -5,6 +5,8 @@ os_version: "8.10"
 
 deploy_method: pxe_iso  # pxe_iso | pxe_netboot | iscsi_image | vsphere
 depends_on: []
+pxe:
+  iso_name: example-host-01.iso
 
 roles:
   - common

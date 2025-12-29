@@ -2,6 +2,8 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars:
+    pxe_output_dir: "{{ pxe_output_dir | default('/tmp/pxe-output') }}"
   tasks:
     - name: Validate PXE inputs
       ansible.builtin.assert:
@@ -9,6 +11,23 @@
           - pxe_server_url is defined
         fail_msg: "Define pxe_server_url to orchestrate PXE installs."
 
-    - name: Placeholder for PXE orchestration
-      ansible.builtin.debug:
-        msg: "Would orchestrate PXE with server {{ pxe_server_url }}"
+    - name: Ensure PXE output directory exists
+      ansible.builtin.file:
+        path: "{{ pxe_output_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Generate PXE configs
+      vars:
+        hv: "{{ hostvars[item] }}"
+        os_family: "{{ hv.os_family }}"
+        os_version: "{{ hv.os_version }}"
+        kickstart_url: "{{ hv.pxe.kickstart_url | default(pxe_server_url + '/ks/' + item + '.cfg') }}"
+        autoyast_url: "{{ hv.pxe.autoyast_url | default(pxe_server_url + '/autoyast/' + item + '.xml') }}"
+        extra_kernel_args: "{{ hv.pxe.extra_kernel_args | default('') }}"
+      ansible.builtin.template:
+        src: templates/pxe/ipxe.cfg.j2
+        dest: "{{ pxe_output_dir }}/{{ item }}.ipxe"
+        mode: "0644"
+      loop: "{{ groups['all'] | default([]) }}"
+      when: hv.deploy_method == 'pxe_iso'

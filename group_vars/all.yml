@@ -15,6 +15,8 @@ vsphere:
   datacenter: "Datacenter1"
   cluster: "Cluster1"
   datastore: "datastore1"
+  user: "{{ vault_vsphere_user | default('') }}"
+  password: "{{ vault_vsphere_password | default('') }}"
 
 iscsi:
   target_ip: "192.0.2.50"

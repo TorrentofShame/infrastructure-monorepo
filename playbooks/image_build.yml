@@ -4,6 +4,7 @@
   gather_facts: false
   vars:
     image_output_dir: "{{ image_output_dir | default('/tmp/image-output') }}"
+    packer_template: "{{ packer_template | default('packer/template.pkr.hcl') }}"
   tasks:
     - name: Validate image build inputs
       ansible.builtin.assert:
@@ -20,6 +21,13 @@
         state: directory
         mode: "0755"
 
-    - name: Placeholder for image build steps
-      ansible.builtin.debug:
-        msg: "Would build {{ os_family }} {{ os_version }} image via {{ image_build_method }} -> {{ image_output_dir }}/{{ output_image }}"
+    - name: Build image with Packer
+      ansible.builtin.command: >-
+        packer build
+        -var \"iso_path={{ source_iso }}\"
+        -var \"os_family={{ os_family }}\"
+        -var \"os_version={{ os_version }}\"
+        -var \"answer_file={{ answer_file }}\"
+        -var \"output_dir={{ image_output_dir }}\"
+        {{ packer_template }}
+      when: image_build_method == 'packer'

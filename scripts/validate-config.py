@@ -30,6 +30,20 @@ def validate_host(path: Path) -> list[str]:
         errors.append(
             f"{path}: deploy_method must be one of {sorted(VALID_DEPLOY_METHODS)}"
         )
+
+    if deploy_method == "vsphere":
+        vsphere_cfg = data.get("vsphere", {})
+        if not isinstance(vsphere_cfg, dict):
+            errors.append(f"{path}: vsphere must be a mapping for vsphere deploy_method")
+        elif "template" not in vsphere_cfg:
+            errors.append(f"{path}: vsphere.template is required")
+
+    if deploy_method in {"pxe_iso", "pxe_netboot"}:
+        pxe_cfg = data.get("pxe", {})
+        if not isinstance(pxe_cfg, dict):
+            errors.append(f"{path}: pxe must be a mapping for PXE deploy_method")
+        elif deploy_method == "pxe_iso" and "iso_name" not in pxe_cfg:
+            errors.append(f"{path}: pxe.iso_name is required for pxe_iso")
     depends_on = data.get("depends_on", [])
     if depends_on and not isinstance(depends_on, list):
         errors.append(f"{path}: depends_on must be a list of hostnames")

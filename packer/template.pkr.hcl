@@ -1,0 +1,30 @@
+packer {
+  required_plugins {
+    qemu = {
+      source  = "github.com/hashicorp/qemu"
+      version = ">= 1.0.0"
+    }
+  }
+}
+
+variable "iso_path" { type = string }
+variable "os_family" { type = string }
+variable "os_version" { type = string }
+variable "answer_file" { type = string }
+variable "output_dir" { type = string }
+
+source "qemu" "linux" {
+  iso_url           = var.iso_path
+  output_directory  = var.output_dir
+  shutdown_command  = "shutdown -h now"
+  disk_size         = "20G"
+  headless          = true
+  http_directory    = "."
+  boot_wait         = "5s"
+  boot_command      = ["<esc><wait>", "linux inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/{{ var.answer_file }}<enter><wait>"]
+  qemuargs          = [["-m", "2048"], ["-smp", "2"]]
+}
+
+build {
+  sources = ["source.qemu.linux"]
+}

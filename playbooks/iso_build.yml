@@ -4,6 +4,21 @@
   gather_facts: false
   vars:
     iso_output_dir: "{{ iso_output_dir | default('/tmp/iso-output') }}"
+    iso_work_dir: "{{ iso_work_dir | default('/tmp/iso-work') }}"
+    iso_root_dir: "{{ iso_work_dir }}/iso-root"
+    volume_id: "{{ volume_id | default('AUTO_INSTALL') }}"
+    kickstart_template: "{{ kickstart_template | default('templates/iso/kickstart.ks.j2') }}"
+    autoyast_template: "{{ autoyast_template | default('templates/iso/autoyast.xml.j2') }}"
+    bios_boot_image: "{{ bios_boot_image | default('isolinux/isolinux.bin') }}"
+    boot_catalog: "{{ boot_catalog | default('isolinux/boot.cat') }}"
+    efi_boot_image: "{{ efi_boot_image | default('EFI/BOOT/BOOTX64.EFI') }}"
+    boot_cfg_paths:
+      rhel:
+        - isolinux/isolinux.cfg
+        - EFI/BOOT/grub.cfg
+      sles:
+        - boot/x86_64/loader/isolinux.cfg
+        - boot/x86_64/loader/grub.cfg
   tasks:
     - name: Validate ISO build inputs
       ansible.builtin.assert:
@@ -11,16 +26,67 @@
           - os_family is defined
           - os_version is defined
           - source_iso is defined
-          - answer_file is defined
           - output_iso is defined
-        fail_msg: "Provide os_family, os_version, source_iso, answer_file, and output_iso."
+        fail_msg: "Provide os_family, os_version, source_iso, and output_iso."
 
-    - name: Ensure output directory exists
+    - name: Ensure required tool exists
+      ansible.builtin.command: "command -v xorriso"
+      changed_when: false
+
+    - name: Ensure working directories exist
       ansible.builtin.file:
-        path: "{{ iso_output_dir }}"
+        path: "{{ item }}"
         state: directory
         mode: "0755"
+      loop:
+        - "{{ iso_output_dir }}"
+        - "{{ iso_work_dir }}"
+        - "{{ iso_root_dir }}"
 
-    - name: Placeholder for ISO build steps
-      ansible.builtin.debug:
-        msg: "Would build {{ os_family }} {{ os_version }} ISO from {{ source_iso }} using {{ answer_file }} -> {{ iso_output_dir }}/{{ output_iso }}"
+    - name: Extract ISO to working directory
+      ansible.builtin.command: >
+        xorriso -osirrox on -indev {{ source_iso }} -extract / {{ iso_root_dir }}
+      args:
+        creates: "{{ iso_root_dir }}/.extracted"
+
+    - name: Mark extraction complete
+      ansible.builtin.file:
+        path: "{{ iso_root_dir }}/.extracted"
+        state: touch
+        mode: "0644"
+
+    - name: Render answer file (Kickstart)
+      ansible.builtin.template:
+        src: "{{ kickstart_template }}"
+        dest: "{{ iso_root_dir }}/ks.cfg"
+        mode: "0644"
+      when: os_family == 'rhel'
+
+    - name: Render answer file (AutoYaST)
+      ansible.builtin.template:
+        src: "{{ autoyast_template }}"
+        dest: "{{ iso_root_dir }}/autoinst.xml"
+        mode: "0644"
+      when: os_family == 'sles'
+
+    - name: Update boot configs for unattended install
+      vars:
+        boot_paths: "{{ boot_cfg_paths[os_family] | default([]) }}"
+      ansible.builtin.lineinfile:
+        path: "{{ iso_root_dir }}/{{ item }}"
+        regexp: "{{ os_family == 'rhel' | ternary('^append', '^linux') }}"
+        line: >-
+          {{ os_family == 'rhel'
+             | ternary('append initrd=initrd.img inst.ks=cdrom:/ks.cfg',
+                       'linux /boot/x86_64/loader/linux autoyast=cdrom:/autoinst.xml') }}
+      loop: "{{ boot_paths }}"
+      when: boot_paths | length > 0
+
+    - name: Build ISO
+      ansible.builtin.command: >-
+        xorriso -as mkisofs -iso-level 3 -o {{ iso_output_dir }}/{{ output_iso }}
+        -V {{ volume_id }} -J -R
+        -b {{ bios_boot_image }} -c {{ boot_catalog }}
+        -no-emul-boot -boot-load-size 4 -boot-info-table
+        {% if efi_boot_image %}-eltorito-alt-boot -e {{ efi_boot_image }} -no-emul-boot{% endif %}
+        {{ iso_root_dir }}

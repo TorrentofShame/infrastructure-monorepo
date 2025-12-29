@@ -55,3 +55,5 @@ domain_auth:
   - observability
   join_user: '{{ vault_ipa_join_user }}'
   join_password: '{{ vault_ipa_join_password }}'
+pxe:
+  iso_name: dashboards01.iso

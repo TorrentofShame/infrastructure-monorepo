@@ -11,10 +11,10 @@ roles:
 - promtail
 freeipa:
   install_enabled: true
-  domain: "{{ ipa.domain }}"
-  realm: "{{ ipa.realm }}"
-  admin_password: "{{ vault_ipa_admin_password }}"
-  ds_password: "{{ vault_ipa_ds_password }}"
+  domain: '{{ ipa.domain }}'
+  realm: '{{ ipa.realm }}'
+  admin_password: '{{ vault_ipa_admin_password }}'
+  ds_password: '{{ vault_ipa_ds_password }}'
   hostname: freeipa01.example.local
   ip_address: 192.0.2.10
 rsyslog_forwarder:
@@ -27,3 +27,5 @@ promtail:
   - /var/log/messages
   - /var/log/secure
   - /var/log/ipa/*.log
+pxe:
+  iso_name: freeipa01.iso

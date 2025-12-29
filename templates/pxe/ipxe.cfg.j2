@@ -1,0 +1,16 @@
+#!ipxe
+set base-url {{ pxe_server_url }}
+
+{% if os_family == 'rhel' %}
+set kernel ${base-url}/rhel/{{ os_version }}/vmlinuz
+set initrd ${base-url}/rhel/{{ os_version }}/initrd.img
+kernel ${kernel} inst.ks={{ kickstart_url }} {{ extra_kernel_args | default('') }}
+initrd ${initrd}
+boot
+{% elif os_family == 'sles' %}
+set kernel ${base-url}/sles/{{ os_version }}/linux
+set initrd ${base-url}/sles/{{ os_version }}/initrd
+kernel ${kernel} autoyast={{ autoyast_url }} {{ extra_kernel_args | default('') }}
+initrd ${initrd}
+boot
+{% endif %}

@@ -11,8 +11,27 @@
           - vsphere.datacenter is defined
           - vsphere.cluster is defined
           - vsphere.datastore is defined
+          - vsphere.user is defined
+          - vsphere.password is defined
         fail_msg: "Define vSphere connection details under vsphere.*"
 
-    - name: Placeholder for vSphere deployment
-      ansible.builtin.debug:
-        msg: "Would deploy VMs to {{ vsphere.vcenter }} ({{ vsphere.datacenter }}/{{ vsphere.cluster }})"
+    - name: Deploy VMs for hosts using vsphere deploy_method
+      vars:
+        hv: "{{ hostvars[item] }}"
+      community.vmware.vmware_guest:
+        hostname: "{{ vsphere.vcenter }}"
+        username: "{{ vsphere.user }}"
+        password: "{{ vsphere.password }}"
+        validate_certs: "{{ vsphere.validate_certs | default(false) }}"
+        datacenter: "{{ vsphere.datacenter }}"
+        cluster: "{{ vsphere.cluster }}"
+        datastore: "{{ vsphere.datastore }}"
+        name: "{{ item }}"
+        template: "{{ hv.vsphere.template }}"
+        folder: "{{ hv.vsphere.vm_folder | default('') }}"
+        hardware:
+          memory_mb: "{{ hv.vsphere.memory_mb | default(4096) }}"
+          num_cpus: "{{ hv.vsphere.cpu | default(2) }}"
+        state: poweredon
+      loop: "{{ groups['all'] | default([]) }}"
+      when: hv.deploy_method == 'vsphere'
