@@ -17,6 +17,11 @@
       loop: "{{ depends_on | default([]) }}"
       when: depends_on is defined and depends_on | length > 0
 
+    - name: Log dependency status
+      ansible.builtin.debug:
+        msg: "Dependencies satisfied for {{ inventory_hostname }}: {{ depends_on | default([]) }}"
+      when: depends_on is defined and depends_on | length > 0
+
     - name: Validate minimum host metadata
       ansible.builtin.assert:
         that:

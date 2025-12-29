@@ -70,6 +70,17 @@ compliance:
     - oscap --version
     - echo "Compliance scanning is enabled; wire target hosts and profiles before running scans."
 
+compliance-report:
+  stage: compliance
+  rules:
+    - if: '$RUN_COMPLIANCE_REPORT == "true"'
+  script:
+    - ansible-playbook playbooks/compliance_report.yml -i inventories/staging/hosts.yml
+  artifacts:
+    when: always
+    paths:
+      - artifacts/stig-reports/
+
 iso-build:
   stage: test
   rules:

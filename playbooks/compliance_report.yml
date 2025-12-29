@@ -1,0 +1,10 @@
+- name: Collect STIG reports
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Fetch STIG report
+      ansible.builtin.fetch:
+        src: /var/lib/infra/stig-report.yml
+        dest: artifacts/stig-reports/
+        flat: false
+      ignore_errors: true

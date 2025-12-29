@@ -11,3 +11,4 @@
 Optional:
 - Enable Molecule tests with `RUN_MOLECULE=true` in CI.
 - Enable compliance scanning with `RUN_COMPLIANCE=true` in CI.
+- Enable report collection with `RUN_COMPLIANCE_REPORT=true` in CI.

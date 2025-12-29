@@ -75,6 +75,14 @@ def main() -> int:
             continue
         errors.extend(validate_host(path))
 
+    # build dependency graph for cycle detection
+    graph = {}
+    for path in host_vars_path.glob("*.yml"):
+        if path.name.startswith("_template"):
+            continue
+        data = load_yaml(path)
+        graph[path.stem] = data.get("depends_on", []) or []
+
     for path in host_vars_path.glob("*.yml"):
         if path.name.startswith("_template"):
             continue
@@ -82,6 +90,27 @@ def main() -> int:
         for dep in data.get("depends_on", []):
             if dep not in host_names:
                 errors.append(f\"{path}: depends_on references unknown host '{dep}'\")
+
+    # detect cycles
+    temp = set()
+    perm = set()
+
+    def visit(node, stack):
+        if node in perm:
+            return
+        if node in temp:
+            cycle = " -> ".join(stack + [node])
+            errors.append(f\"dependency cycle detected: {cycle}\")
+            return
+        temp.add(node)
+        for dep in graph.get(node, []):
+            if dep in graph:
+                visit(dep, stack + [node])
+        temp.remove(node)
+        perm.add(node)
+
+    for node in graph:
+        visit(node, [])
 
     if errors:
         print("Configuration validation failed:")
