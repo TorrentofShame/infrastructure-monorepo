@@ -10,11 +10,11 @@ roles:
 - rsyslog_forwarder
 - promtail
 freeipa:
-  install_enabled: false
-  domain: example.local
-  realm: EXAMPLE.LOCAL
-  admin_password: changeme
-  ds_password: changeme
+  install_enabled: true
+  domain: "{{ ipa.domain }}"
+  realm: "{{ ipa.realm }}"
+  admin_password: "{{ vault_ipa_admin_password }}"
+  ds_password: "{{ vault_ipa_ds_password }}"
   hostname: freeipa01.example.local
   ip_address: 192.0.2.10
 rsyslog_forwarder:

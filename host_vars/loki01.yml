@@ -24,9 +24,11 @@ rsyslog_forwarder:
   collector_host: log-collector01.example.local
   collector_port: 514
 domain_auth:
-  enabled: false
-  domain: example.local
-  realm: EXAMPLE.LOCAL
-  ipa_server: freeipa01.example.local
+  enabled: true
+  domain: '{{ ipa.domain }}'
+  realm: '{{ ipa.realm }}'
+  ipa_server: '{{ ipa.server }}'
   sudo_groups:
   - ops
+  join_user: '{{ vault_ipa_join_user }}'
+  join_password: '{{ vault_ipa_join_password }}'

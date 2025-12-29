@@ -23,9 +23,11 @@ rsyslog_forwarder:
 promtail:
   loki_url: http://loki01.example.local:3100
 domain_auth:
-  enabled: false
-  domain: example.local
-  realm: EXAMPLE.LOCAL
-  ipa_server: freeipa01.example.local
+  enabled: true
+  domain: '{{ ipa.domain }}'
+  realm: '{{ ipa.realm }}'
+  ipa_server: '{{ ipa.server }}'
   sudo_groups:
   - db-admins
+  join_user: '{{ vault_ipa_join_user }}'
+  join_password: '{{ vault_ipa_join_password }}'
