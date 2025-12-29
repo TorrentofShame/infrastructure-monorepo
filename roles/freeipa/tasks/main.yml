@@ -6,7 +6,10 @@
   ansible.builtin.package:
     name: "{{ freeipa_packages }}"
     state: present
-  when: freeipa_packages | length > 0
+  when:
+    - freeipa.enabled | bool
+    - freeipa.install_packages | bool
+    - freeipa_packages | length > 0
 
 - name: Run FreeIPA server install (optional)
   ansible.builtin.command: >-
@@ -21,4 +24,6 @@
     --setup-dns
   args:
     creates: /etc/ipa/default.conf
-  when: freeipa.install_enabled | bool
+  when:
+    - freeipa.enabled | bool
+    - freeipa.install_enabled | bool

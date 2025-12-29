@@ -2,6 +2,18 @@
   ansible.builtin.package:
     name: "{{ grafana.package }}"
     state: present
+  when:
+    - grafana.enabled | bool
+    - grafana.install_packages | bool
+
+- name: Ensure grafana config directory exists
+  ansible.builtin.file:
+    path: /etc/grafana
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: grafana.enabled | bool
 
 - name: Configure grafana
   ansible.builtin.template:
@@ -11,6 +23,7 @@
     group: root
     mode: "0644"
   notify: Restart grafana
+  when: grafana.enabled | bool
 
 - name: Configure grafana LDAP (FreeIPA)
   ansible.builtin.template:
@@ -19,7 +32,9 @@
     owner: root
     group: root
     mode: "0640"
-  when: grafana.ldap.enabled | bool
+  when:
+    - grafana.enabled | bool
+    - grafana.ldap.enabled | bool
   notify: Restart grafana
 
 - name: Ensure grafana provisioning directories exist
@@ -29,7 +44,9 @@
     owner: root
     group: root
     mode: "0755"
-  when: grafana.datasources.enabled | bool
+  when:
+    - grafana.enabled | bool
+    - grafana.datasources.enabled | bool
 
 - name: Configure grafana datasources
   ansible.builtin.template:
@@ -38,7 +55,9 @@
     owner: root
     group: root
     mode: "0644"
-  when: grafana.datasources.enabled | bool
+  when:
+    - grafana.enabled | bool
+    - grafana.datasources.enabled | bool
   notify: Restart grafana
 
 - name: Ensure grafana dashboards directory exists
@@ -48,7 +67,9 @@
     owner: root
     group: root
     mode: "0755"
-  when: grafana.dashboards.enabled | bool
+  when:
+    - grafana.enabled | bool
+    - grafana.dashboards.enabled | bool
 
 - name: Configure grafana dashboard provider
   ansible.builtin.template:
@@ -57,7 +78,9 @@
     owner: root
     group: root
     mode: "0644"
-  when: grafana.dashboards.enabled | bool
+  when:
+    - grafana.enabled | bool
+    - grafana.dashboards.enabled | bool
   notify: Restart grafana
 
 - name: Provision dashboards
@@ -68,7 +91,9 @@
     group: root
     mode: "0644"
   loop: "{{ grafana.dashboards.files }}"
-  when: grafana.dashboards.enabled | bool
+  when:
+    - grafana.enabled | bool
+    - grafana.dashboards.enabled | bool
   notify: Restart grafana
 
 - name: Ensure dashboard service is enabled and started
@@ -76,3 +101,6 @@
     name: "{{ grafana.service }}"
     state: started
     enabled: true
+  when:
+    - grafana.enabled | bool
+    - grafana.manage_service | bool

@@ -1,4 +1,6 @@
 freeipa:
+  enabled: true
+  install_packages: true
   install_enabled: false
   domain: "example.local"
   realm: "EXAMPLE.LOCAL"

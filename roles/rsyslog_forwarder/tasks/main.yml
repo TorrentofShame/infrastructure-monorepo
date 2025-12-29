@@ -2,6 +2,18 @@
   ansible.builtin.package:
     name: rsyslog
     state: present
+  when:
+    - rsyslog_forwarder.enabled | bool
+    - rsyslog_forwarder.install_packages | bool
+
+- name: Ensure rsyslog config directory exists
+  ansible.builtin.file:
+    path: /etc/rsyslog.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: rsyslog_forwarder.enabled | bool
 
 - name: Configure rsyslog forwarding
   ansible.builtin.copy:
@@ -22,3 +34,6 @@
     name: rsyslog
     state: started
     enabled: true
+  when:
+    - rsyslog_forwarder.enabled | bool
+    - rsyslog_forwarder.manage_service | bool

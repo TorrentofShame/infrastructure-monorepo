@@ -1,6 +1,11 @@
 loki:
+  enabled: true
+  install_packages: true
+  manage_service: true
   package: loki
   service: loki
+  user: loki
+  group: loki
   config_path: /etc/loki/loki.yml
   http_listen_port: 3100
   storage_dir: /var/lib/loki

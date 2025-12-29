@@ -1,3 +1,6 @@
 node_exporter:
+  enabled: true
+  install_packages: true
+  manage_service: true
   package: prometheus-node-exporter
   service: node_exporter

@@ -2,6 +2,18 @@
   ansible.builtin.package:
     name: "{{ rsyslog_collector.package }}"
     state: present
+  when:
+    - rsyslog_collector.enabled | bool
+    - rsyslog_collector.install_packages | bool
+
+- name: Ensure rsyslog config directory exists
+  ansible.builtin.file:
+    path: /etc/rsyslog.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: rsyslog_collector.enabled | bool
 
 - name: Configure rsyslog listener
   ansible.builtin.copy:
@@ -13,7 +25,9 @@
     owner: root
     group: root
     mode: "0644"
-  when: rsyslog_collector.listen_tcp | bool
+  when:
+    - rsyslog_collector.enabled | bool
+    - rsyslog_collector.listen_tcp | bool
   notify: Restart rsyslog
 
 - name: Ensure log collector service is enabled and started
@@ -21,3 +35,6 @@
     name: "{{ rsyslog_collector.service }}"
     state: started
     enabled: true
+  when:
+    - rsyslog_collector.enabled | bool
+    - rsyslog_collector.manage_service | bool

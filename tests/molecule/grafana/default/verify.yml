@@ -1,0 +1,33 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check grafana.ini exists
+      ansible.builtin.stat:
+        path: /etc/grafana/grafana.ini
+      register: grafana_ini
+
+    - name: Assert grafana.ini exists
+      ansible.builtin.assert:
+        that:
+          - grafana_ini.stat.exists
+
+    - name: Check datasources provisioning exists
+      ansible.builtin.stat:
+        path: /etc/grafana/provisioning/datasources/datasources.yml
+      register: datasources
+
+    - name: Assert datasources provisioning exists
+      ansible.builtin.assert:
+        that:
+          - datasources.stat.exists
+
+    - name: Check dashboards provisioning exists
+      ansible.builtin.stat:
+        path: /etc/grafana/provisioning/dashboards/dashboards.yml
+      register: dashboards
+
+    - name: Assert dashboards provisioning exists
+      ansible.builtin.assert:
+        that:
+          - dashboards.stat.exists

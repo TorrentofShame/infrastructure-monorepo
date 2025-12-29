@@ -1,0 +1,14 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: loki
+      vars:
+        loki:
+          enabled: true
+          install_packages: false
+          manage_service: false
+          user: root
+          group: root
+          http_listen_port: 3100
+          storage_dir: /var/lib/loki

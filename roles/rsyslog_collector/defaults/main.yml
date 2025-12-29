@@ -1,4 +1,7 @@
 rsyslog_collector:
+  enabled: true
+  install_packages: true
+  manage_service: true
   package: rsyslog
   service: rsyslog
   listen_tcp: true

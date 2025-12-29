@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check data dir exists
+      ansible.builtin.stat:
+        path: /var/lib/pgsql/data
+      register: data_dir
+
+    - name: Assert data dir exists
+      ansible.builtin.assert:
+        that:
+          - data_dir.stat.exists

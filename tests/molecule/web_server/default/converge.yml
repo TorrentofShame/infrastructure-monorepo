@@ -1,0 +1,11 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: web_server
+      vars:
+        web_server:
+          enabled: true
+          install_packages: false
+          manage_service: false
+          index_content: "Hello"

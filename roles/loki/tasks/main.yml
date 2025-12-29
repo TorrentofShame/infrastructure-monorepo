@@ -2,18 +2,22 @@
   ansible.builtin.package:
     name: "{{ loki.package }}"
     state: present
+  when:
+    - loki.enabled | bool
+    - loki.install_packages | bool
 
 - name: Ensure storage directories exist
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
-    owner: loki
-    group: loki
+    owner: "{{ loki.user }}"
+    group: "{{ loki.group }}"
     mode: "0750"
   loop:
     - "{{ loki.storage_dir }}"
     - "{{ loki.storage_dir }}/chunks"
     - "{{ loki.storage_dir }}/rules"
+  when: loki.enabled | bool
 
 - name: Configure loki
   ansible.builtin.template:
@@ -23,9 +27,13 @@
     group: root
     mode: "0644"
   notify: Restart loki
+  when: loki.enabled | bool
 
 - name: Ensure loki service is enabled and started
   ansible.builtin.service:
     name: "{{ loki.service }}"
     state: started
     enabled: true
+  when:
+    - loki.enabled | bool
+    - loki.manage_service | bool

@@ -1,0 +1,13 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: postgresql
+      vars:
+        postgresql:
+          enabled: true
+          install_packages: false
+          manage_service: false
+          user: root
+          group: root
+          data_dir: /var/lib/pgsql/data

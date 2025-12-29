@@ -2,6 +2,9 @@
   ansible.builtin.package:
     name: "{{ promtail.package }}"
     state: present
+  when:
+    - promtail.enabled | bool
+    - promtail.install_packages | bool
 
 - name: Ensure promtail state directory exists
   ansible.builtin.file:
@@ -10,6 +13,16 @@
     owner: root
     group: root
     mode: "0755"
+  when: promtail.enabled | bool
+
+- name: Ensure promtail config directory exists
+  ansible.builtin.file:
+    path: /etc/promtail
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: promtail.enabled | bool
 
 - name: Configure promtail
   ansible.builtin.template:
@@ -19,9 +32,13 @@
     group: root
     mode: "0644"
   notify: Restart promtail
+  when: promtail.enabled | bool
 
 - name: Ensure promtail service is enabled and started
   ansible.builtin.service:
     name: "{{ promtail.service }}"
     state: started
     enabled: true
+  when:
+    - promtail.enabled | bool
+    - promtail.manage_service | bool

@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check index page exists
+      ansible.builtin.stat:
+        path: /var/www/html/index.html
+      register: index_file
+
+    - name: Assert index exists
+      ansible.builtin.assert:
+        that:
+          - index_file.stat.exists

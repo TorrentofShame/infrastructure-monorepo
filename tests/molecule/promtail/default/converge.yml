@@ -1,0 +1,14 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: promtail
+      vars:
+        promtail:
+          enabled: true
+          install_packages: false
+          manage_service: false
+          loki_url: "http://loki01.example.local:3100"
+          log_paths:
+            - /var/log/messages
+            - /var/log/secure

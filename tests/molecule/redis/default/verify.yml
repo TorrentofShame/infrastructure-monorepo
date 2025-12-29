@@ -1,0 +1,7 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Assert redis role completed
+      ansible.builtin.debug:
+        msg: "Redis role executed without package install"

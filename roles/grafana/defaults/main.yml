@@ -1,4 +1,7 @@
 grafana:
+  enabled: true
+  install_packages: true
+  manage_service: true
   package: grafana
   service: grafana-server
   config:

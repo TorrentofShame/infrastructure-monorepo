@@ -36,8 +36,7 @@ molecule:
   rules:
     - if: '$RUN_MOLECULE == "true"'
   script:
-    - cd tests/molecule/common
-    - molecule test -s default
+    - for scenario in tests/molecule/*; do (cd "$scenario" && molecule test -s default); done
 
 robot:
   stage: test

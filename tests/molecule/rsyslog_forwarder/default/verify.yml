@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check forwarding config exists
+      ansible.builtin.stat:
+        path: /etc/rsyslog.d/90-forwarding.conf
+      register: fwd_cfg
+
+    - name: Assert forwarding config exists
+      ansible.builtin.assert:
+        that:
+          - fwd_cfg.stat.exists

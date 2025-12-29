@@ -1,4 +1,9 @@
 postgresql:
+  enabled: true
+  install_packages: true
+  manage_service: true
   package: postgresql-server
   service: postgresql
+  user: postgres
+  group: postgres
   data_dir: /var/lib/pgsql/data

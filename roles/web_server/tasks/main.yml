@@ -2,6 +2,9 @@
   ansible.builtin.package:
     name: "{{ web_server.service_name }}"
     state: present
+  when:
+    - web_server.enabled | bool
+    - web_server.install_packages | bool
 
 - name: Ensure web root exists
   ansible.builtin.file:
@@ -10,6 +13,7 @@
     owner: root
     group: root
     mode: "0755"
+  when: web_server.enabled | bool
 
 - name: Ensure index page is present
   ansible.builtin.copy:
@@ -19,9 +23,13 @@
     group: root
     mode: "0644"
   notify: Restart web
+  when: web_server.enabled | bool
 
 - name: Ensure web service is enabled and started
   ansible.builtin.service:
     name: "{{ web_server.service_name }}"
     state: started
     enabled: true
+  when:
+    - web_server.enabled | bool
+    - web_server.manage_service | bool

@@ -1,0 +1,12 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: rsyslog_collector
+      vars:
+        rsyslog_collector:
+          enabled: true
+          install_packages: false
+          manage_service: false
+          listen_tcp: true
+          listen_port: 514

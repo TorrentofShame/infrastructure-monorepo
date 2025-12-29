@@ -1,0 +1,12 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: freeipa
+      vars:
+        freeipa:
+          enabled: true
+          install_packages: false
+          install_enabled: false
+          domain: example.local
+          realm: EXAMPLE.LOCAL

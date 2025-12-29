@@ -1,0 +1,10 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: node_exporter
+      vars:
+        node_exporter:
+          enabled: true
+          install_packages: false
+          manage_service: false

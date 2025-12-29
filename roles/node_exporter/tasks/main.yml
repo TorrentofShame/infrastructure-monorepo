@@ -2,9 +2,15 @@
   ansible.builtin.package:
     name: "{{ node_exporter.package }}"
     state: present
+  when:
+    - node_exporter.enabled | bool
+    - node_exporter.install_packages | bool
 
 - name: Ensure node_exporter service is enabled and started
   ansible.builtin.service:
     name: "{{ node_exporter.service }}"
     state: started
     enabled: true
+  when:
+    - node_exporter.enabled | bool
+    - node_exporter.manage_service | bool
