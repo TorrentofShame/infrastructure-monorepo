@@ -13,6 +13,16 @@ variable "os_version" { type = string }
 variable "answer_file" { type = string }
 variable "output_dir" { type = string }
 
+locals {
+  boot_command = var.os_family == "sles" ? [
+    "<esc><wait>",
+    "linux autoyast=http://{{ .HTTPIP }}:{{ .HTTPPort }}/{{ var.answer_file }}<enter><wait>"
+  ] : [
+    "<esc><wait>",
+    "linux inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/{{ var.answer_file }}<enter><wait>"
+  ]
+}
+
 source "qemu" "linux" {
   iso_url           = var.iso_path
   output_directory  = var.output_dir
@@ -21,7 +31,7 @@ source "qemu" "linux" {
   headless          = true
   http_directory    = "."
   boot_wait         = "5s"
-  boot_command      = ["<esc><wait>", "linux inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/{{ var.answer_file }}<enter><wait>"]
+  boot_command      = local.boot_command
   qemuargs          = [["-m", "2048"], ["-smp", "2"]]
 }
 

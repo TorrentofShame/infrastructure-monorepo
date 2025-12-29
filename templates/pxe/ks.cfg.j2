@@ -1,0 +1,15 @@
+# Kickstart for PXE
+text
+lang en_US.UTF-8
+keyboard us
+timezone UTC --isUtc
+rootpw --plaintext {{ kickstart.root_password | default('changeme') }}
+reboot
+selinux --enforcing
+firewall --enabled --service=ssh
+bootloader --location=mbr
+clearpart --all --initlabel
+autopart
+%packages --ignoremissing
+@^minimal-environment
+%end

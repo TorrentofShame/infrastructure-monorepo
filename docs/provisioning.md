@@ -22,6 +22,7 @@ Use `playbooks/pxe_install.yml` to generate per-host iPXE configs.
 
 - Outputs to `/tmp/pxe-output` by default
 - Uses `host_vars/<host>.yml` `pxe` settings and `pxe_server_url`
+- Generates per-host answer files under `ks/` (RHEL) or `autoyast/` (SLES)
 
 ## Image Build (Packer)
 
@@ -30,10 +31,16 @@ Use `playbooks/image_build.yml` with `image_build_method=packer`.
 Required:
 
 - `source_iso`
-- `answer_file` (Kickstart or AutoYaST)
 - `output_image`
 
 Template lives at `packer/template.pkr.hcl`.
+
+By default the playbook renders a Kickstart/AutoYaST answer file into a temp dir and passes it to Packer.
+
+## CI Jobs
+
+- `RUN_ISO_BUILD=true` to build an unattended ISO (requires `xorriso`).
+- `RUN_PACKER=true` to build a disk image via Packer.
 
 ## vSphere
 

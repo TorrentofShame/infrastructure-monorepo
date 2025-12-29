@@ -61,3 +61,24 @@ compliance:
     - apt-get install -y openscap-scanner
     - oscap --version
     - echo "Compliance scanning is enabled; wire target hosts and profiles before running scans."
+
+iso-build:
+  stage: test
+  rules:
+    - if: '$RUN_ISO_BUILD == "true"'
+  script:
+    - apt-get update
+    - apt-get install -y xorriso
+    - ansible-playbook playbooks/iso_build.yml -e "os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_iso=staging-rhel.iso"
+
+packer-build:
+  stage: test
+  rules:
+    - if: '$RUN_PACKER == "true"'
+  script:
+    - apt-get update
+    - apt-get install -y wget unzip
+    - wget -q https://releases.hashicorp.com/packer/1.10.4/packer_1.10.4_linux_amd64.zip -O /tmp/packer.zip
+    - unzip -o /tmp/packer.zip -d /usr/local/bin
+    - packer version
+    - ansible-playbook playbooks/image_build.yml -e "image_build_method=packer os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_image=rhel-image"

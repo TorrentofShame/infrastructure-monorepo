@@ -4,6 +4,10 @@
   gather_facts: false
   vars:
     pxe_output_dir: "{{ pxe_output_dir | default('/tmp/pxe-output') }}"
+    pxe_ks_dir: "{{ pxe_output_dir }}/ks"
+    pxe_autoyast_dir: "{{ pxe_output_dir }}/autoyast"
+    kickstart_template: "{{ kickstart_template | default('templates/pxe/ks.cfg.j2') }}"
+    autoyast_template: "{{ autoyast_template | default('templates/pxe/autoinst.xml.j2') }}"
   tasks:
     - name: Validate PXE inputs
       ansible.builtin.assert:
@@ -16,6 +20,39 @@
         path: "{{ pxe_output_dir }}"
         state: directory
         mode: "0755"
+
+    - name: Ensure PXE answer file directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ pxe_ks_dir }}"
+        - "{{ pxe_autoyast_dir }}"
+
+    - name: Render Kickstart files for PXE hosts
+      vars:
+        hv: "{{ hostvars[item] }}"
+      ansible.builtin.template:
+        src: "{{ kickstart_template }}"
+        dest: "{{ pxe_ks_dir }}/{{ item }}.cfg"
+        mode: "0644"
+      loop: "{{ groups['all'] | default([]) }}"
+      when:
+        - hv.deploy_method == 'pxe_iso'
+        - hv.os_family == 'rhel'
+
+    - name: Render AutoYaST files for PXE hosts
+      vars:
+        hv: "{{ hostvars[item] }}"
+      ansible.builtin.template:
+        src: "{{ autoyast_template }}"
+        dest: "{{ pxe_autoyast_dir }}/{{ item }}.xml"
+        mode: "0644"
+      loop: "{{ groups['all'] | default([]) }}"
+      when:
+        - hv.deploy_method == 'pxe_iso'
+        - hv.os_family == 'sles'
 
     - name: Generate PXE configs
       vars:

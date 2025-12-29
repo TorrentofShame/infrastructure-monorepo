@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<profile>
+  <general>
+    <mode>
+      <confirm config:type="boolean">false</confirm>
+    </mode>
+  </general>
+  <users>
+    <user>
+      <username>root</username>
+      <password>{{ autoyast.root_password | default('changeme') }}</password>
+    </user>
+  </users>
+  <bootloader>
+    <loader_type>grub2</loader_type>
+  </bootloader>
+  <partitioning>
+    <drive>
+      <device>/dev/sda</device>
+      <use>all</use>
+    </drive>
+  </partitioning>
+  <software>
+    <patterns>
+      <pattern>base</pattern>
+    </patterns>
+  </software>
+</profile>
