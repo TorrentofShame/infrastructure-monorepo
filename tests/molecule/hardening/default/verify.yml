@@ -1,0 +1,23 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check hardening report exists
+      ansible.builtin.stat:
+        path: /var/lib/infra/stig-report.yml
+      register: report
+
+    - name: Assert hardening report exists
+      ansible.builtin.assert:
+        that:
+          - report.stat.exists
+
+    - name: Check banners exist
+      ansible.builtin.stat:
+        path: /etc/issue
+      register: issue
+
+    - name: Assert banner exists
+      ansible.builtin.assert:
+        that:
+          - issue.stat.exists

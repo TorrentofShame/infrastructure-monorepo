@@ -8,6 +8,7 @@ depends_on: []
 
 roles:
   - common
+  - hardening
   - rsyslog_forwarder
   - promtail
   - domain_auth

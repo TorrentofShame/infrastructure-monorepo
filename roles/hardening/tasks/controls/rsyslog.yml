@@ -3,3 +3,4 @@
     name: rsyslog
     state: started
     enabled: true
+  when: hardening.manage_services | bool

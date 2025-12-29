@@ -6,6 +6,8 @@ hardening:
   waivers_file: ../docs/stig-waivers.yml
   report_path: /var/lib/infra/stig-report.yml
   fail_on_unimplemented: false
+  install_packages: true
+  manage_services: true
   ssh:
     disable_root_login: true
     port: 22

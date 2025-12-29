@@ -1,35 +1,31 @@
 hostname: db01
 os_family: rhel
-os_version: "8.10"
+os_version: '8.10'
 deploy_method: pxe_iso
 depends_on:
-  - freeipa01
-  - log-collector01
-
+- freeipa01
+- log-collector01
 roles:
-  - common
-  - postgresql
-  - rsyslog_forwarder
-  - promtail
-  - domain_auth
-
+- common
+- hardening
+- postgresql
+- rsyslog_forwarder
+- promtail
+- domain_auth
 postgresql:
   package: postgresql-server
   service: postgresql
   data_dir: /var/lib/pgsql/data
-
 rsyslog_forwarder:
   enabled: true
-  collector_host: "log-collector01.example.local"
+  collector_host: log-collector01.example.local
   collector_port: 514
-
 promtail:
-  loki_url: "http://loki01.example.local:3100"
-
+  loki_url: http://loki01.example.local:3100
 domain_auth:
   enabled: false
-  domain: "example.local"
-  realm: "EXAMPLE.LOCAL"
-  ipa_server: "freeipa01.example.local"
+  domain: example.local
+  realm: EXAMPLE.LOCAL
+  ipa_server: freeipa01.example.local
   sudo_groups:
-    - "db-admins"
+  - db-admins

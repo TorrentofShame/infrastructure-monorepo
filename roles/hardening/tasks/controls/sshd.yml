@@ -1,3 +1,8 @@
+- name: "{{ control_id }} | Check sshd_config exists"
+  ansible.builtin.stat:
+    path: /etc/ssh/sshd_config
+  register: sshd_cfg
+
 - name: "{{ control_id }} | Configure sshd settings"
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
@@ -13,3 +18,4 @@
     - { key: "LogLevel", value: "{{ hardening.ssh.log_level }}" }
     - { key: "Port", value: "{{ hardening.ssh.port }}" }
   notify: Restart sshd
+  when: sshd_cfg.stat.exists

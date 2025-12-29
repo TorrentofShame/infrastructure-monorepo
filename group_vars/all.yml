@@ -1,5 +1,5 @@
 repo_name: infrastructure-monorepo
-apply_stig: false
+apply_stig: true
 
 common_packages:
   - curl

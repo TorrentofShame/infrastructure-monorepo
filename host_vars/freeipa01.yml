@@ -1,32 +1,29 @@
 hostname: freeipa01
 os_family: rhel
-os_version: "8.10"
+os_version: '8.10'
 deploy_method: pxe_iso
 depends_on: []
-
 roles:
-  - common
-  - freeipa
-  - rsyslog_forwarder
-  - promtail
-
+- common
+- hardening
+- freeipa
+- rsyslog_forwarder
+- promtail
 freeipa:
   install_enabled: false
-  domain: "example.local"
-  realm: "EXAMPLE.LOCAL"
-  admin_password: "changeme"
-  ds_password: "changeme"
-  hostname: "freeipa01.example.local"
-  ip_address: "192.0.2.10"
-
+  domain: example.local
+  realm: EXAMPLE.LOCAL
+  admin_password: changeme
+  ds_password: changeme
+  hostname: freeipa01.example.local
+  ip_address: 192.0.2.10
 rsyslog_forwarder:
   enabled: true
-  collector_host: "log-collector01.example.local"
+  collector_host: log-collector01.example.local
   collector_port: 514
-
 promtail:
-  loki_url: "http://loki01.example.local:3100"
+  loki_url: http://loki01.example.local:3100
   log_paths:
-    - /var/log/messages
-    - /var/log/secure
-    - /var/log/ipa/*.log
+  - /var/log/messages
+  - /var/log/secure
+  - /var/log/ipa/*.log
