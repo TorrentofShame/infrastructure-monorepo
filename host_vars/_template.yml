@@ -1,0 +1,31 @@
+# Copy this file and rename to <hostname>.yml
+hostname: example-host-01
+os_family: rhel   # rhel or sles
+os_version: "8.10"
+
+deploy_method: vsphere  # vsphere | pxe_iso | pxe_netboot | iscsi_image
+
+roles:
+  - common
+  - web_server
+
+web_server:
+  service_name: httpd
+  listen_port: 80
+
+ldap_server:
+  enabled: false
+  base_dn: "dc=example,dc=local"
+
+vsphere:
+  template: "RHEL8-BaseTemplate"
+  vm_folder: "Prod"
+  cpu: 4
+  memory_mb: 8192
+
+pxe:
+  kickstart_url: "http://pxe.example.local/ks.cfg"
+  autoyast_url: "http://pxe.example.local/autoinst.xml"
+
+iscsi:
+  initiator_iqn: "iqn.2024-01.local:example-host-01"

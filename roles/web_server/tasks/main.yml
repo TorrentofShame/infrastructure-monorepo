@@ -1,0 +1,27 @@
+- name: Ensure web server packages are installed
+  ansible.builtin.package:
+    name: "{{ web_server.service_name }}"
+    state: present
+
+- name: Ensure web root exists
+  ansible.builtin.file:
+    path: /var/www/html
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Ensure index page is present
+  ansible.builtin.copy:
+    dest: /var/www/html/index.html
+    content: "{{ web_server.index_content }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart web
+
+- name: Ensure web service is enabled and started
+  ansible.builtin.service:
+    name: "{{ web_server.service_name }}"
+    state: started
+    enabled: true

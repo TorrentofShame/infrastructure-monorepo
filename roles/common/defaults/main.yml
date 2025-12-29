@@ -1,0 +1,3 @@
+common_packages: []
+common_timezone: UTC
+common_motd: "Managed by Ansible"

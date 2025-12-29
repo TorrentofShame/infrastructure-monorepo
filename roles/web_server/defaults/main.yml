@@ -1,0 +1,4 @@
+web_server:
+  service_name: httpd
+  listen_port: 80
+  index_content: "OK"

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+import argparse
+from pathlib import Path
+import sys
+import yaml
+
+REQUIRED_KEYS = {"hostname", "os_family", "os_version", "deploy_method"}
+VALID_DEPLOY_METHODS = {"vsphere", "pxe_iso", "pxe_netboot", "iscsi_image"}
+VALID_OS = {"rhel", "sles"}
+
+
+def load_yaml(path: Path):
+    try:
+        return yaml.safe_load(path.read_text()) or {}
+    except Exception as exc:
+        raise ValueError(f"Failed to parse {path}: {exc}")
+
+
+def validate_host(path: Path) -> list[str]:
+    data = load_yaml(path)
+    errors = []
+    missing = REQUIRED_KEYS - set(data)
+    if missing:
+        errors.append(f"{path}: missing keys: {', '.join(sorted(missing))}")
+    os_family = data.get("os_family")
+    if os_family and os_family not in VALID_OS:
+        errors.append(f"{path}: os_family must be one of {sorted(VALID_OS)}")
+    deploy_method = data.get("deploy_method")
+    if deploy_method and deploy_method not in VALID_DEPLOY_METHODS:
+        errors.append(
+            f"{path}: deploy_method must be one of {sorted(VALID_DEPLOY_METHODS)}"
+        )
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--host-vars",
+        default="host_vars",
+        help="Directory containing host var files",
+    )
+    args = parser.parse_args()
+
+    host_vars_path = Path(args.host_vars)
+    if not host_vars_path.exists():
+        print(f"Missing host vars directory: {host_vars_path}", file=sys.stderr)
+        return 1
+
+    errors = []
+    for path in host_vars_path.glob("*.yml"):
+        if path.name.startswith("_template"):
+            continue
+        errors.extend(validate_host(path))
+
+    if errors:
+        print("Configuration validation failed:")
+        for err in errors:
+            print(f"- {err}")
+        return 1
+
+    print("Configuration validation passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

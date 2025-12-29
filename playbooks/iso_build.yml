@@ -1,0 +1,26 @@
+- name: Build unattended ISO
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    iso_output_dir: "{{ iso_output_dir | default('/tmp/iso-output') }}"
+  tasks:
+    - name: Validate ISO build inputs
+      ansible.builtin.assert:
+        that:
+          - os_family is defined
+          - os_version is defined
+          - source_iso is defined
+          - answer_file is defined
+          - output_iso is defined
+        fail_msg: "Provide os_family, os_version, source_iso, answer_file, and output_iso."
+
+    - name: Ensure output directory exists
+      ansible.builtin.file:
+        path: "{{ iso_output_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Placeholder for ISO build steps
+      ansible.builtin.debug:
+        msg: "Would build {{ os_family }} {{ os_version }} ISO from {{ source_iso }} using {{ answer_file }} -> {{ iso_output_dir }}/{{ output_iso }}"

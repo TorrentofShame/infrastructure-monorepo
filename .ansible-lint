@@ -1,0 +1,5 @@
+---
+skip_list:
+  - name[missing]
+  - yaml[comments]
+  - var-naming[no-role-prefix]

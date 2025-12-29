@@ -1,0 +1,12 @@
+- name: Ensure LDAP server packages are installed
+  ansible.builtin.package:
+    name: openldap-servers
+    state: present
+  when: ldap_server.enabled | bool
+
+- name: Ensure LDAP service is enabled and started
+  ansible.builtin.service:
+    name: "{{ ldap_server.service_name }}"
+    state: started
+    enabled: true
+  when: ldap_server.enabled | bool

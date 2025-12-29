@@ -1,0 +1,14 @@
+- name: Orchestrate PXE installs
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Validate PXE inputs
+      ansible.builtin.assert:
+        that:
+          - pxe_server_url is defined
+        fail_msg: "Define pxe_server_url to orchestrate PXE installs."
+
+    - name: Placeholder for PXE orchestration
+      ansible.builtin.debug:
+        msg: "Would orchestrate PXE with server {{ pxe_server_url }}"

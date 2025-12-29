@@ -1,0 +1,4 @@
+- name: Restart ldap
+  ansible.builtin.service:
+    name: "{{ ldap_server.service_name }}"
+    state: restarted

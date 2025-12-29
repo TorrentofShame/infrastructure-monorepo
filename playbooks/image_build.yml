@@ -1,0 +1,25 @@
+- name: Build disk image
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    image_output_dir: "{{ image_output_dir | default('/tmp/image-output') }}"
+  tasks:
+    - name: Validate image build inputs
+      ansible.builtin.assert:
+        that:
+          - os_family is defined
+          - os_version is defined
+          - image_build_method is defined
+          - output_image is defined
+        fail_msg: "Provide os_family, os_version, image_build_method, and output_image."
+
+    - name: Ensure output directory exists
+      ansible.builtin.file:
+        path: "{{ image_output_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Placeholder for image build steps
+      ansible.builtin.debug:
+        msg: "Would build {{ os_family }} {{ os_version }} image via {{ image_build_method }} -> {{ image_output_dir }}/{{ output_image }}"

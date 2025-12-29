@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check motd
+      ansible.builtin.slurp:
+        src: /etc/motd
+      register: motd
+
+    - name: Assert motd content
+      ansible.builtin.assert:
+        that:
+          - "Molecule Test" in (motd.content | b64decode)

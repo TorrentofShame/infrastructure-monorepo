@@ -1,0 +1,21 @@
+repo_name: infrastructure-monorepo
+apply_stig: false
+
+common_packages:
+  - curl
+  - vim
+  - git
+
+pxe_server_url: "http://pxe.example.local"
+iso_output_dir: "/tmp/iso-output"
+image_output_dir: "/tmp/image-output"
+
+vsphere:
+  vcenter: "vcenter.example.local"
+  datacenter: "Datacenter1"
+  cluster: "Cluster1"
+  datastore: "datastore1"
+
+iscsi:
+  target_ip: "192.0.2.50"
+  target_iqn: "iqn.2024-01.local:linux-image"

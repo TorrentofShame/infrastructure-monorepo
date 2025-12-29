@@ -1,0 +1,17 @@
+- name: Ensure hardening is enabled
+  ansible.builtin.assert:
+    that:
+      - apply_stig | bool
+    fail_msg: "Hardening role is disabled. Set apply_stig=true to run it."
+
+- name: Ensure SSH settings are hardened
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^{{ item.key }}"
+    line: "{{ item.key }} {{ item.value }}"
+    create: false
+  loop:
+    - { key: "PermitRootLogin", value: "no" }
+    - { key: "Port", value: "{{ hardening_ssh_port }}" }
+  notify: Restart sshd
+  when: hardening_disable_root_login | bool

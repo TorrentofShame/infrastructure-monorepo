@@ -1,0 +1,64 @@
+stages:
+  - lint
+  - validate
+  - syntax
+  - test
+  - compliance
+
+default:
+  image: python:3.11
+  before_script:
+    - pip install -r requirements.txt
+    - ansible-galaxy collection install -r requirements.yml
+
+lint:
+  stage: lint
+  script:
+    - yamllint .
+    - ansible-lint
+
+validate-config:
+  stage: validate
+  script:
+    - scripts/validate-config.py
+
+syntax-check:
+  stage: syntax
+  script:
+    - ansible-playbook --syntax-check playbooks/configure.yml -i inventories/staging/hosts.yml
+    - ansible-playbook --syntax-check playbooks/iso_build.yml
+    - ansible-playbook --syntax-check playbooks/image_build.yml
+    - ansible-playbook --syntax-check playbooks/vsphere_deploy.yml
+    - ansible-playbook --syntax-check playbooks/pxe_install.yml
+
+molecule:
+  stage: test
+  rules:
+    - if: '$RUN_MOLECULE == "true"'
+  script:
+    - cd tests/molecule/common
+    - molecule test -s default
+
+robot:
+  stage: test
+  rules:
+    - if: '$RUN_ROBOT == "true"'
+  script:
+    - robot tests/robot
+
+testinfra:
+  stage: test
+  rules:
+    - if: '$RUN_TESTINFRA == "true"'
+  script:
+    - pytest -q tests/testinfra
+
+compliance:
+  stage: compliance
+  rules:
+    - if: '$RUN_COMPLIANCE == "true"'
+  script:
+    - apt-get update
+    - apt-get install -y openscap-scanner
+    - oscap --version
+    - echo "Compliance scanning is enabled; wire target hosts and profiles before running scans."
