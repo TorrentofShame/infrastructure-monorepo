@@ -2,16 +2,69 @@
   ansible.builtin.assert:
     that:
       - apply_stig | bool
+      - hardening.enabled | bool
     fail_msg: "Hardening role is disabled. Set apply_stig=true to run it."
 
-- name: Ensure SSH settings are hardened
-  ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config
-    regexp: "^{{ item.key }}"
-    line: "{{ item.key }} {{ item.value }}"
-    create: false
-  loop:
-    - { key: "PermitRootLogin", value: "no" }
-    - { key: "Port", value: "{{ hardening_ssh_port }}" }
-  notify: Restart sshd
-  when: hardening_disable_root_login | bool
+- name: Resolve controls and waivers paths
+  ansible.builtin.set_fact:
+    hardening_controls_path: >-
+      {{ hardening.controls_file if hardening.controls_file.startswith('/') else (role_path + '/' + hardening.controls_file) }}
+    hardening_waivers_path: >-
+      {{ hardening.waivers_file if hardening.waivers_file.startswith('/') else (playbook_dir + '/' + hardening.waivers_file) }}
+
+- name: Load hardening controls
+  ansible.builtin.include_vars:
+    file: "{{ hardening_controls_path }}"
+    name: hardening_catalog
+
+- name: Load STIG waivers
+  ansible.builtin.include_vars:
+    file: "{{ hardening_waivers_path }}"
+    name: hardening_waivers
+
+- name: Determine OS key
+  ansible.builtin.set_fact:
+    hardening_os_key: >-
+      {% if os_family == 'rhel' and os_version is string and os_version.startswith('7') %}rhel7
+      {% elif os_family == 'rhel' and os_version is string and os_version.startswith('8') %}rhel8
+      {% elif os_family == 'sles' %}sles12
+      {% else %}unknown
+      {% endif %}
+
+- name: Build control list
+  ansible.builtin.set_fact:
+    hardening_controls: >-
+      {{ (hardening_catalog.common | default([])) + (hardening_catalog.by_os[hardening_os_key] | default([])) }}
+
+- name: Initialize hardening report
+  ansible.builtin.set_fact:
+    hardening_report: []
+
+- name: Apply controls
+  ansible.builtin.include_tasks: apply_control.yml
+  loop: "{{ hardening_controls }}"
+  loop_control:
+    loop_var: control
+
+- name: Ensure report directory exists
+  ansible.builtin.file:
+    path: "{{ hardening.report_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write hardening report
+  ansible.builtin.copy:
+    dest: "{{ hardening.report_path }}"
+    content: "{{ hardening_report | to_nice_yaml }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Fail if unimplemented controls exist
+  ansible.builtin.assert:
+    that:
+      - (hardening_report | selectattr('status', 'equalto', 'unimplemented') | list | length) == 0
+    fail_msg: "Unimplemented STIG controls detected. Review hardening report and waivers."
+  when: hardening.fail_on_unimplemented | bool

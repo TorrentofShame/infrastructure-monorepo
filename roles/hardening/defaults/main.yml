@@ -1,3 +1,21 @@
 apply_stig: false
-hardening_disable_root_login: true
-hardening_ssh_port: 22
+
+hardening:
+  enabled: true
+  controls_file: vars/controls.yml
+  waivers_file: ../docs/stig-waivers.yml
+  report_path: /var/lib/infra/stig-report.yml
+  fail_on_unimplemented: false
+  ssh:
+    disable_root_login: true
+    port: 22
+    max_auth_tries: 4
+    client_alive_interval: 600
+    client_alive_count_max: 0
+    log_level: INFO
+  banners:
+    issue: "Authorized use only. All activity may be monitored."
+    issue_net: "Authorized use only. All activity may be monitored."
+  sudo:
+    use_pty: true
+    logfile: /var/log/sudo.log

@@ -1,0 +1,5 @@
+- name: "{{ control_id }} | Ensure rsyslog is enabled"
+  ansible.builtin.service:
+    name: rsyslog
+    state: started
+    enabled: true

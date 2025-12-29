@@ -1,0 +1,10 @@
+- name: "{{ control_id }} | Configure sudo defaults"
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/00-hardening
+    content: |
+      # Managed by Ansible
+      {% if hardening.sudo.use_pty | bool %}Defaults use_pty{% endif %}
+      Defaults logfile={{ hardening.sudo.logfile }}
+    owner: root
+    group: root
+    mode: "0440"
