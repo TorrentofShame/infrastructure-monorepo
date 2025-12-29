@@ -15,7 +15,8 @@ bootloader --location=mbr
 {% endfor %}
 {% for disk in storage.disks %}
 {% for part in disk.partitions %}
-part {{ part.mount }} --fstype={{ part.fs }} --size={{ (part.size_gb | int) * 1024 }}{% if part.grow | default(false) %} --grow{% endif %}{% if storage.luks_enabled | default(false) and part.luks is not defined or part.luks %} --encrypted --passphrase={{ storage.luks_passphrase }}{% endif %}
+
+part {{ part.mount }} --fstype={{ part.fs }} --size={{ (part.size_gb | int) * 1024 }}{% if part.grow | default(false) %} --grow{% endif %}{% if storage.luks_enabled | default(false) and (part.luks | default(true)) %} --encrypted --passphrase={{ storage.luks_passphrase }}{% endif %}
 {% endfor %}
 {% endfor %}
 {% else %}

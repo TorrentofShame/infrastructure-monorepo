@@ -6,9 +6,12 @@ Use `playbooks/iso_build.yml` to create unattended ISO images.
 
 Artifact layout:
 
-- Output directory: `iso_output_dir` (default: `/tmp/iso-output`)
+- Output directory: `iso_output_dir` (default: `artifacts/iso-output`)
 - Naming: `<hostname>.iso` or `output_iso` value
-- Example path: `/tmp/iso-output/web01.iso`
+- Example path: `artifacts/iso-output/web01.iso`
+Work directory:
+
+- `iso_work_dir` (default: `artifacts/iso-work`)
 
 When `host_name` is provided, the ISO embeds an offline Ansible bundle under `/infra` and runs the host's roles post-install.
 

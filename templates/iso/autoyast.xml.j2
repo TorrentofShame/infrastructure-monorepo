@@ -26,7 +26,7 @@
           <filesystem>{{ part.fs }}</filesystem>
           <mount>{{ part.mount }}</mount>
           <size>{{ (part.size_gb | int) * 1024 }}</size>
-          {% if storage.luks_enabled | default(false) and (part.luks is not defined or part.luks) %}
+          {% if storage.luks_enabled | default(false) and (part.luks | default(true)) %}
           <crypt config:type="boolean">true</crypt>
           <crypt_password>{{ storage.luks_passphrase }}</crypt_password>
           {% endif %}
