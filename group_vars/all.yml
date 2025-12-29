@@ -30,3 +30,18 @@ orchestration:
   marker_path: /var/lib/infra/orchestrated.done
   wait_retries: 30
   wait_delay: 10
+
+storage:
+  luks_enabled: false
+  luks_passphrase: "changeme"
+  disks:
+    - device: /dev/sda
+      wipe: true
+      partitions:
+        - mount: /
+          size_gb: 20
+          fs: xfs
+          grow: true
+        - mount: swap
+          size_gb: 2
+          fs: swap

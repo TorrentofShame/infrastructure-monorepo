@@ -33,6 +33,7 @@
     - name: Render Kickstart files for PXE hosts
       vars:
         hv: "{{ hostvars[item] }}"
+        storage: "{{ hv.storage | default(storage) }}"
       ansible.builtin.template:
         src: "{{ kickstart_template }}"
         dest: "{{ pxe_ks_dir }}/{{ item }}.cfg"
@@ -45,6 +46,7 @@
     - name: Render AutoYaST files for PXE hosts
       vars:
         hv: "{{ hostvars[item] }}"
+        storage: "{{ hv.storage | default(storage) }}"
       ansible.builtin.template:
         src: "{{ autoyast_template }}"
         dest: "{{ pxe_autoyast_dir }}/{{ item }}.xml"

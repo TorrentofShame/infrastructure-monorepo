@@ -8,8 +8,20 @@ reboot
 selinux --enforcing
 firewall --enabled --service=ssh
 bootloader --location=mbr
-clearpart --all --initlabel
+
+{% if storage is defined and storage.disks is defined %}
+{% for disk in storage.disks %}
+{% if disk.wipe | default(true) %}clearpart --all --drives={{ disk.device | replace('/dev/', '') }} --initlabel{% endif %}
+{% endfor %}
+{% for disk in storage.disks %}
+{% for part in disk.partitions %}
+part {{ part.mount }} --fstype={{ part.fs }} --size={{ (part.size_gb | int) * 1024 }}{% if part.grow | default(false) %} --grow{% endif %}{% if storage.luks_enabled | default(false) and part.luks is not defined or part.luks %} --encrypted --passphrase={{ storage.luks_passphrase }}{% endif %}
+{% endfor %}
+{% endfor %}
+{% else %}
 autopart
+{% endif %}
+
 %packages --ignoremissing
 @^minimal-environment
 %end

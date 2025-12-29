@@ -7,6 +7,7 @@ import yaml
 REQUIRED_KEYS = {"hostname", "os_family", "os_version", "deploy_method"}
 VALID_DEPLOY_METHODS = {"vsphere", "pxe_iso", "pxe_netboot", "iscsi_image"}
 VALID_OS = {"rhel", "sles"}
+VALID_FS = {"xfs", "ext4", "swap"}
 
 
 def load_yaml(path: Path):
@@ -44,6 +45,42 @@ def validate_host(path: Path) -> list[str]:
             errors.append(f"{path}: pxe must be a mapping for PXE deploy_method")
         elif deploy_method == "pxe_iso" and "iso_name" not in pxe_cfg:
             errors.append(f"{path}: pxe.iso_name is required for pxe_iso")
+
+    storage_cfg = data.get("storage")
+    if storage_cfg is not None:
+        if not isinstance(storage_cfg, dict):
+            errors.append(f"{path}: storage must be a mapping")
+        else:
+            disks = storage_cfg.get("disks", [])
+            if disks and not isinstance(disks, list):
+                errors.append(f"{path}: storage.disks must be a list")
+            elif isinstance(disks, list):
+                for disk in disks:
+                    if not isinstance(disk, dict):
+                        errors.append(f"{path}: storage.disks entries must be mappings")
+                        continue
+                    if "device" not in disk:
+                        errors.append(f"{path}: storage.disks.device is required")
+                    parts = disk.get("partitions", [])
+                    if parts and not isinstance(parts, list):
+                        errors.append(f"{path}: storage.disks.partitions must be a list")
+                        continue
+                    for part in parts:
+                        if not isinstance(part, dict):
+                            errors.append(f"{path}: storage.partitions entries must be mappings")
+                            continue
+                        if "mount" not in part:
+                            errors.append(f"{path}: storage.partitions.mount is required")
+                        if "fs" not in part:
+                            errors.append(f"{path}: storage.partitions.fs is required")
+                        elif part.get("fs") not in VALID_FS:
+                            errors.append(f"{path}: storage.partitions.fs must be one of {sorted(VALID_FS)}")
+                        if "size_gb" not in part:
+                            errors.append(f"{path}: storage.partitions.size_gb is required")
+                        elif not isinstance(part.get("size_gb"), int):
+                            errors.append(f"{path}: storage.partitions.size_gb must be an integer")
+            if storage_cfg.get("luks_enabled") and not storage_cfg.get("luks_passphrase"):
+                errors.append(f"{path}: storage.luks_passphrase is required when luks_enabled is true")
     depends_on = data.get("depends_on", [])
     if depends_on and not isinstance(depends_on, list):
         errors.append(f"{path}: depends_on must be a list of hostnames")

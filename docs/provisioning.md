@@ -15,6 +15,7 @@ Optional:
 
 - `kickstart_template` / `autoyast_template`
 - `bios_boot_image`, `boot_catalog`, `efi_boot_image`
+- `storage` map to define disks/partitions (including LUKS)
 
 ## PXE/iPXE
 
@@ -23,6 +24,7 @@ Use `playbooks/pxe_install.yml` to generate per-host iPXE configs.
 - Outputs to `/tmp/pxe-output` by default
 - Uses `host_vars/<host>.yml` `pxe` settings and `pxe_server_url`
 - Generates per-host answer files under `ks/` (RHEL) or `autoyast/` (SLES)
+- Uses `storage` from each host if defined, otherwise defaults from `group_vars/all.yml`
 
 ## Image Build (Packer)
 

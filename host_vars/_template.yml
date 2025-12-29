@@ -8,6 +8,21 @@ depends_on: []
 pxe:
   iso_name: example-host-01.iso
 
+storage:
+  luks_enabled: false
+  luks_passphrase: "changeme"
+  disks:
+    - device: /dev/sda
+      wipe: true
+      partitions:
+        - mount: /
+          size_gb: 20
+          fs: xfs
+          grow: true
+        - mount: swap
+          size_gb: 2
+          fs: swap
+
 roles:
   - common
   - hardening

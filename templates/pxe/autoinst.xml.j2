@@ -15,10 +15,32 @@
     <loader_type>grub2</loader_type>
   </bootloader>
   <partitioning>
+    {% if storage is defined and storage.disks is defined %}
+    {% for disk in storage.disks %}
+    <drive>
+      <device>{{ disk.device }}</device>
+      <use>all</use>
+      <partitions>
+        {% for part in disk.partitions %}
+        <partition>
+          <filesystem>{{ part.fs }}</filesystem>
+          <mount>{{ part.mount }}</mount>
+          <size>{{ (part.size_gb | int) * 1024 }}</size>
+          {% if storage.luks_enabled | default(false) and (part.luks is not defined or part.luks) %}
+          <crypt config:type="boolean">true</crypt>
+          <crypt_password>{{ storage.luks_passphrase }}</crypt_password>
+          {% endif %}
+        </partition>
+        {% endfor %}
+      </partitions>
+    </drive>
+    {% endfor %}
+    {% else %}
     <drive>
       <device>/dev/sda</device>
       <use>all</use>
     </drive>
+    {% endif %}
   </partitioning>
   <software>
     <patterns>
