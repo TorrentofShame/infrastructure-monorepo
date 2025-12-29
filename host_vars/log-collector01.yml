@@ -2,6 +2,8 @@ hostname: log-collector01
 os_family: sles
 os_version: "12"
 deploy_method: pxe_iso
+depends_on:
+  - freeipa01
 
 roles:
   - common

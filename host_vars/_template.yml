@@ -4,6 +4,7 @@ os_family: rhel   # rhel or sles
 os_version: "8.10"
 
 deploy_method: pxe_iso  # pxe_iso | pxe_netboot | iscsi_image | vsphere
+depends_on: []
 
 roles:
   - common

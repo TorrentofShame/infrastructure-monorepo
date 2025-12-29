@@ -23,3 +23,8 @@ iscsi:
 logging:
   rsyslog_collector_host: "log-collector01.example.local"
   loki_url: "http://loki01.example.local:3100"
+
+orchestration:
+  marker_path: /var/lib/infra/orchestrated.done
+  wait_retries: 30
+  wait_delay: 10

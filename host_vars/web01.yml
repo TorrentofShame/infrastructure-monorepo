@@ -2,6 +2,9 @@ hostname: web01
 os_family: rhel
 os_version: "8.10"
 deploy_method: pxe_iso
+depends_on:
+  - freeipa01
+  - log-collector01
 
 roles:
   - common

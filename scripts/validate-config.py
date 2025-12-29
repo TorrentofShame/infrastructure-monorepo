@@ -30,6 +30,13 @@ def validate_host(path: Path) -> list[str]:
         errors.append(
             f"{path}: deploy_method must be one of {sorted(VALID_DEPLOY_METHODS)}"
         )
+    depends_on = data.get("depends_on", [])
+    if depends_on and not isinstance(depends_on, list):
+        errors.append(f"{path}: depends_on must be a list of hostnames")
+    elif isinstance(depends_on, list):
+        for dep in depends_on:
+            if not isinstance(dep, str):
+                errors.append(f"{path}: depends_on must contain only strings")
     return errors
 
 
@@ -48,10 +55,19 @@ def main() -> int:
         return 1
 
     errors = []
+    host_names = {p.stem for p in host_vars_path.glob("*.yml") if not p.name.startswith("_template")}
     for path in host_vars_path.glob("*.yml"):
         if path.name.startswith("_template"):
             continue
         errors.extend(validate_host(path))
+
+    for path in host_vars_path.glob("*.yml"):
+        if path.name.startswith("_template"):
+            continue
+        data = load_yaml(path)
+        for dep in data.get("depends_on", []):
+            if dep not in host_names:
+                errors.append(f\"{path}: depends_on references unknown host '{dep}'\")
 
     if errors:
         print("Configuration validation failed:")
