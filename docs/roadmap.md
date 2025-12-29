@@ -25,6 +25,13 @@ This roadmap turns the current gaps into actionable tickets with owners and acce
   - Roles read from central map instead of inline strings.
   - Works for RHEL 7/8 and SLES 12.
 
+### A4. Storage schema enforcement
+- Owner: Platform
+- Scope: Extend storage validation rules for LUKS and partition layout per distro.
+- Acceptance criteria:
+  - Validation fails for LUKS without passphrase.
+  - Validation rejects invalid filesystem values.
+
 ## Phase B — Compliance Completion
 
 ### B1. Waiver governance
@@ -45,10 +52,10 @@ This roadmap turns the current gaps into actionable tickets with owners and acce
 - Owner: Security
 - Scope: Implement additional STIG controls beyond the initial subset, update mapping.
 - Acceptance criteria:
-  - `docs/stig-mapping.md` updated with control‑to‑task links.
+  - `docs/stig-mapping.md` updated with control-to-task links.
   - Unimplemented controls reduced to agreed waivers only.
 
-## Phase C — Real Provisioning
+## Phase C — Real Provisioning (Validate)
 
 ### C1. PXE workflow validation
 - Owner: Platform
@@ -66,9 +73,9 @@ This roadmap turns the current gaps into actionable tickets with owners and acce
 
 ### C3. vSphere deployment validation
 - Owner: Platform
-- Scope: Create test template and run `vsphere_deploy.yml` in staging.
+- Scope: Create test host config and run `vsphere_deploy.yml` in staging.
 - Acceptance criteria:
-  - VM provisioned from template with correct CPU/MEM.
+  - VM provisioned with configured disks and networks.
   - Playbook idempotent on repeat.
 
 ## Phase D — Operational Readiness
@@ -89,7 +96,7 @@ This roadmap turns the current gaps into actionable tickets with owners and acce
 
 ### D3. Integration tests on real hosts
 - Owner: QA/Operations
-- Scope: Add an integration job that runs Testinfra/Robot against deployed staging hosts.
+- Scope: Run integration tests against staging inventory in CI.
 - Acceptance criteria:
   - CI job runs against staging inventory.
   - Fails on service down or missing configs.
