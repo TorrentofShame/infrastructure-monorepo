@@ -1,6 +1,18 @@
+- name: Resolve node_exporter package/service map
+  ansible.builtin.set_fact:
+    node_exporter_os_key: >-
+      {% if os_family == 'rhel' and os_version is string and os_version.startswith('7') %}rhel7
+      {% elif os_family == 'rhel' and os_version is string and os_version.startswith('8') %}rhel8
+      {% elif os_family == 'sles' %}sles12
+      {% else %}default
+      {% endif %}
+    node_exporter_service_map: "{{ os_service_map[node_exporter_os_key] | default(os_service_map.default) }}"
+    node_exporter_package_name: "{{ node_exporter.package | default(node_exporter_service_map.node_exporter.package) }}"
+    node_exporter_service_name: "{{ node_exporter.service | default(node_exporter_service_map.node_exporter.service) }}"
+
 - name: Install node_exporter agent
   ansible.builtin.package:
-    name: "{{ node_exporter.package }}"
+    name: "{{ node_exporter_package_name }}"
     state: present
   when:
     - node_exporter.enabled | bool
@@ -8,7 +20,7 @@
 
 - name: Ensure node_exporter service is enabled and started
   ansible.builtin.service:
-    name: "{{ node_exporter.service }}"
+    name: "{{ node_exporter_service_name }}"
     state: started
     enabled: true
   when:

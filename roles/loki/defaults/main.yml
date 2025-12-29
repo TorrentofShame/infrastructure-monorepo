@@ -9,3 +9,5 @@ loki:
   config_path: /etc/loki/loki.yml
   http_listen_port: 3100
   storage_dir: /var/lib/loki
+  retention_period: 168h
+  retention_deletes_enabled: true

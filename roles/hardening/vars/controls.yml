@@ -15,8 +15,16 @@ common:
     title: Enforce SSH idle timeout
     severity: medium
     remediation: sshd
+  - id: STIG-SSH-CLIENTALIVE-COUNT
+    title: Enforce SSH client alive count max
+    severity: medium
+    remediation: sshd
   - id: STIG-SSH-LOGLEVEL
     title: Enforce SSH log level
+    severity: medium
+    remediation: sshd
+  - id: STIG-SSH-PORT
+    title: Enforce SSH listen port
     severity: medium
     remediation: sshd
   - id: STIG-SSH-PERMS
@@ -29,6 +37,10 @@ common:
     remediation: banners
   - id: STIG-SUDO-PTY
     title: Enforce sudo use_pty and logging
+    severity: medium
+    remediation: sudo
+  - id: STIG-SUDO-LOGFILE
+    title: Enforce sudo logfile configuration
     severity: medium
     remediation: sudo
   - id: STIG-RSYSLOG-ENABLED

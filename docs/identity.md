@@ -14,7 +14,7 @@ These values live in `inventories/staging/group_vars/all/vars.yml`.
 
 Credentials live in `inventories/staging/group_vars/all/vault.yml`.
 
-Encrypt the file before real use:
+Encrypt the file before real use (CI enforces this):
 
 ```
 ansible-vault encrypt inventories/staging/group_vars/all/vault.yml

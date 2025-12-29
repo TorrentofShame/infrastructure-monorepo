@@ -4,6 +4,12 @@
 
 Use `playbooks/iso_build.yml` to create unattended ISO images.
 
+Artifact layout:
+
+- Output directory: `iso_output_dir` (default: `/tmp/iso-output`)
+- Naming: `<hostname>.iso` or `output_iso` value
+- Example path: `/tmp/iso-output/web01.iso`
+
 Required variables:
 
 - `os_family` (rhel|sles)
@@ -22,7 +28,17 @@ Optional:
 
 Use `playbooks/pxe_install.yml` to generate per-host iPXE configs.
 
-- Outputs to `/tmp/pxe-output` by default
+Artifact layout (served from the PXE web root):
+
+- Base URL: `pxe_server_url` (default: `http://pxe.example.local`)
+- Filesystem root: `pxe_output_dir` (default: `/srv/pxe`)
+- iPXE configs: `/srv/pxe/<host>.ipxe`
+- Kickstarts: `/srv/pxe/ks/<host>.cfg` (RHEL)
+- AutoYaST: `/srv/pxe/autoyast/<host>.xml` (SLES)
+
+The playbook:
+
+- Writes to `pxe_output_dir`
 - Uses `host_vars/<host>.yml` `pxe` settings and `pxe_server_url`
 - Generates per-host answer files under `ks/` (RHEL) or `autoyast/` (SLES)
 - Uses `storage` from each host if defined, otherwise defaults from `group_vars/all.yml`
@@ -30,6 +46,12 @@ Use `playbooks/pxe_install.yml` to generate per-host iPXE configs.
 ## Image Build (Packer)
 
 Use `playbooks/image_build.yml` with `image_build_method=packer`.
+
+Artifact layout:
+
+- Output directory: `image_output_dir` (default: `/tmp/image-output`)
+- Naming: `output_image` value, stored under the output dir
+- Example path: `/tmp/image-output/web01`
 
 Required:
 
@@ -52,6 +74,10 @@ ansible-playbook playbooks/iso_build.yml -e "host_name=web01 os_family=rhel os_v
 
 ```
 ansible-playbook playbooks/image_build.yml -e "host_name=web01 image_build_method=packer os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_image=web01"
+```
+
+```
+ansible-playbook playbooks/pxe_install.yml -i inventories/staging/hosts.yml -e "pxe_output_dir=/srv/pxe"
 ```
 
 ## CI Jobs

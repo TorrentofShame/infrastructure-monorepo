@@ -22,6 +22,16 @@ validate-config:
   script:
     - scripts/validate-config.py
 
+vault-preflight:
+  stage: validate
+  script:
+    - scripts/check-vault-encryption.py
+
+waiver-lint:
+  stage: validate
+  script:
+    - scripts/check-stig-waivers.py
+
 syntax-check:
   stage: syntax
   script:
@@ -50,7 +60,7 @@ testinfra:
   rules:
     - if: '$RUN_TESTINFRA == "true"'
   script:
-    - pytest -q tests/testinfra
+    - pytest -q tests/testinfra --connection=ansible --ansible-inventory inventories/staging/hosts.yml
 
 integration:
   stage: test
@@ -65,10 +75,12 @@ compliance:
   rules:
     - if: '$RUN_COMPLIANCE == "true"'
   script:
-    - apt-get update
-    - apt-get install -y openscap-scanner
-    - oscap --version
-    - echo "Compliance scanning is enabled; wire target hosts and profiles before running scans."
+    - ansible-playbook playbooks/openscap_scan.yml -i inventories/staging/hosts.yml --limit "openscap_targets"
+    - scripts/openscap_check.py artifacts/openscap-reports
+  artifacts:
+    when: always
+    paths:
+      - artifacts/openscap-reports/
 
 compliance-report:
   stage: compliance
@@ -90,6 +102,18 @@ iso-build:
     - apt-get install -y xorriso
     - ansible-playbook playbooks/iso_build.yml -e "os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_iso=staging-rhel.iso"
 
+pxe-validate:
+  stage: test
+  rules:
+    - if: '$RUN_PXE_VALIDATE == "true"'
+  script:
+    - ansible-playbook playbooks/pxe_install.yml -i inventories/staging/hosts.yml -e "pxe_output_dir=artifacts/pxe-output"
+    - scripts/validate-pxe-output.py --output-dir artifacts/pxe-output
+  artifacts:
+    when: always
+    paths:
+      - artifacts/pxe-output/
+
 packer-build:
   stage: test
   rules:
@@ -101,3 +125,11 @@ packer-build:
     - unzip -o /tmp/packer.zip -d /usr/local/bin
     - packer version
     - ansible-playbook playbooks/image_build.yml -e "image_build_method=packer os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_image=rhel-image"
+    - ansible-playbook playbooks/image_build.yml -e "image_build_method=packer os_family=sles os_version=12 source_iso=/isos/sles.iso output_image=sles-image"
+
+vsphere-validate:
+  stage: test
+  rules:
+    - if: '$RUN_VSPHERE == "true"'
+  script:
+    - ansible-playbook playbooks/vsphere_deploy.yml -i inventories/staging/hosts.yml --limit "testdp_vsphere01"

@@ -28,3 +28,7 @@ The following jobs are optional and controlled by variables:
 - `RUN_ROBOT=true` to run Robot Framework tests.
 - `RUN_TESTINFRA=true` to run Testinfra tests.
 - `RUN_COMPLIANCE=true` to run OpenSCAP checks.
+- `RUN_PXE_VALIDATE=true` to render and validate PXE outputs.
+- `RUN_ISO_BUILD=true` to build unattended ISO artifacts.
+- `RUN_PACKER=true` to build Packer images (RHEL + SLES).
+- `RUN_VSPHERE=true` to validate vSphere deployments.

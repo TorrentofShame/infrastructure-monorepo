@@ -15,6 +15,18 @@ roles:
 alertmanager:
   package: alertmanager
   service: alertmanager
+  route:
+    receiver: "ops-email"
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+  receivers:
+    - name: "ops-email"
+      email_configs:
+        - to: "oncall@example.local"
+          from: "alertmanager@example.local"
+          smarthost: "smtp.example.local:25"
+          require_tls: false
 rsyslog_forwarder:
   enabled: true
   collector_host: "log-collector01.example.local"

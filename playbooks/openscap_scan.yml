@@ -1,0 +1,80 @@
+- name: Run OpenSCAP scan
+  hosts: openscap_targets
+  gather_facts: true
+  vars:
+    openscap_output_dir: /var/lib/infra/openscap
+  tasks:
+    - name: Determine OpenSCAP OS key
+      ansible.builtin.set_fact:
+        openscap_os_key: >-
+          {% if os_family == 'rhel' and os_version is string and os_version.startswith('7') %}rhel7
+          {% elif os_family == 'rhel' and os_version is string and os_version.startswith('8') %}rhel8
+          {% elif os_family == 'sles' %}sles12
+          {% else %}default
+          {% endif %}
+        openscap_datastream: "{{ openscap.datastreams[openscap_os_key] | default(openscap.datastreams.default) }}"
+        openscap_profile: "{{ openscap.profiles[openscap_os_key] | default(openscap.profiles.default) }}"
+        openscap_packages: "{{ openscap.packages[openscap_os_key] | default(openscap.packages.default) }}"
+
+    - name: Ensure OpenSCAP packages are installed
+      ansible.builtin.package:
+        name: "{{ openscap_packages }}"
+        state: present
+
+    - name: Ensure OpenSCAP output directory exists
+      ansible.builtin.file:
+        path: "{{ openscap_output_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Validate OpenSCAP datastream exists
+      ansible.builtin.stat:
+        path: "{{ openscap_datastream }}"
+      register: openscap_ds
+
+    - name: Fail if OpenSCAP datastream missing
+      ansible.builtin.assert:
+        that:
+          - openscap_ds.stat.exists
+        fail_msg: "OpenSCAP datastream not found at {{ openscap_datastream }}"
+
+    - name: Run OpenSCAP scan
+      ansible.builtin.command: >-
+        oscap xccdf eval
+        --profile {{ openscap_profile }}
+        --results {{ openscap_output_dir }}/results.xml
+        --report {{ openscap_output_dir }}/report.html
+        {{ openscap_datastream }}
+      register: openscap_run
+      changed_when: false
+      failed_when: false
+
+    - name: Capture OpenSCAP stdout
+      ansible.builtin.copy:
+        dest: "{{ openscap_output_dir }}/oscap.stdout"
+        content: "{{ openscap_run.stdout }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Capture OpenSCAP stderr
+      ansible.builtin.copy:
+        dest: "{{ openscap_output_dir }}/oscap.stderr"
+        content: "{{ openscap_run.stderr }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Fetch OpenSCAP artifacts
+      ansible.builtin.fetch:
+        src: "{{ openscap_output_dir }}/{{ item }}"
+        dest: artifacts/openscap-reports/
+        flat: false
+      loop:
+        - results.xml
+        - report.html
+        - oscap.stdout
+        - oscap.stderr
+      ignore_errors: true

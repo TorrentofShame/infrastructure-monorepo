@@ -1,0 +1,2 @@
+# OpenSCAP waivers for scan findings. Populate with approved exceptions.
+waivers: []

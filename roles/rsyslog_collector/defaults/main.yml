@@ -6,3 +6,12 @@ rsyslog_collector:
   service: rsyslog
   listen_tcp: true
   listen_port: 514
+  logrotate:
+    enabled: true
+    path: /var/log/remote/*/*.log
+    rotate: 30
+    frequency: weekly
+    compress: true
+    missingok: true
+    notifempty: true
+    create: "0640 root adm"

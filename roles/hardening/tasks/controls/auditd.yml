@@ -1,12 +1,12 @@
 - name: "{{ control_id }} | Ensure auditd package is installed"
   ansible.builtin.package:
-    name: "{{ hardening.auditd.package }}"
+    name: "{{ hardening_auditd_package }}"
     state: present
   when: hardening.install_packages | bool
 
 - name: "{{ control_id }} | Ensure auditd service is enabled and started"
   ansible.builtin.service:
-    name: "{{ hardening.auditd.service }}"
+    name: "{{ hardening_auditd_service }}"
     state: started
     enabled: true
   when: hardening.manage_services | bool
