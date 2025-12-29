@@ -1,28 +1,8 @@
 # STIG waivers for current environment. Replace placeholders with real approvals.
 waivers:
-  - id: RHEL7-AUDITD-ENABLED
-    hosts: [all]
-    justification: "TODO: implement auditd or provide approved exception."
-    approved_by: "TBD"
-    expires: "2099-12-31"
   - id: RHEL7-FIPS-ENABLED
     hosts: [all]
     justification: "TODO: FIPS enablement pending system-level decision."
-    approved_by: "TBD"
-    expires: "2099-12-31"
-  - id: RHEL7-PASSWORD-POLICY
-    hosts: [all]
-    justification: "TODO: implement PAM/password policy once baseline is finalized."
-    approved_by: "TBD"
-    expires: "2099-12-31"
-  - id: RHEL7-FW-ENABLED
-    hosts: [all]
-    justification: "TODO: firewall configuration pending service port review."
-    approved_by: "TBD"
-    expires: "2099-12-31"
-  - id: RHEL8-AUDITD-ENABLED
-    hosts: [all]
-    justification: "TODO: implement auditd or provide approved exception."
     approved_by: "TBD"
     expires: "2099-12-31"
   - id: RHEL8-FIPS-ENABLED
@@ -30,33 +10,8 @@ waivers:
     justification: "TODO: FIPS enablement pending system-level decision."
     approved_by: "TBD"
     expires: "2099-12-31"
-  - id: RHEL8-PASSWORD-POLICY
-    hosts: [all]
-    justification: "TODO: implement PAM/password policy once baseline is finalized."
-    approved_by: "TBD"
-    expires: "2099-12-31"
-  - id: RHEL8-FW-ENABLED
-    hosts: [all]
-    justification: "TODO: firewall configuration pending service port review."
-    approved_by: "TBD"
-    expires: "2099-12-31"
-  - id: SLES12-AUDITD-ENABLED
-    hosts: [all]
-    justification: "TODO: implement auditd or provide approved exception."
-    approved_by: "TBD"
-    expires: "2099-12-31"
   - id: SLES12-FIPS-ENABLED
     hosts: [all]
     justification: "TODO: FIPS enablement pending system-level decision."
-    approved_by: "TBD"
-    expires: "2099-12-31"
-  - id: SLES12-PASSWORD-POLICY
-    hosts: [all]
-    justification: "TODO: implement PAM/password policy once baseline is finalized."
-    approved_by: "TBD"
-    expires: "2099-12-31"
-  - id: SLES12-FW-ENABLED
-    hosts: [all]
-    justification: "TODO: firewall configuration pending service port review."
     approved_by: "TBD"
     expires: "2099-12-31"

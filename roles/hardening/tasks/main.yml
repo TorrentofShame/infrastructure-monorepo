@@ -30,6 +30,10 @@
       {% elif os_family == 'sles' %}sles12
       {% else %}unknown
       {% endif %}
+    hardening_firewall_package: >-
+      {% if os_family == 'sles' %}SuSEfirewall2{% else %}{{ hardening.firewall.package }}{% endif %}
+    hardening_firewall_service: >-
+      {% if os_family == 'sles' %}SuSEfirewall2{% else %}{{ hardening.firewall.service }}{% endif %}
 
 - name: Build control list
   ansible.builtin.set_fact:

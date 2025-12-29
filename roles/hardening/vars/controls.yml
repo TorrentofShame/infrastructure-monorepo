@@ -41,7 +41,7 @@ by_os:
     - id: RHEL7-AUDITD-ENABLED
       title: Enable auditd
       severity: high
-      remediation: ""
+      remediation: auditd
     - id: RHEL7-FIPS-ENABLED
       title: Enable FIPS mode
       severity: medium
@@ -49,16 +49,16 @@ by_os:
     - id: RHEL7-PASSWORD-POLICY
       title: Enforce password policy
       severity: medium
-      remediation: ""
+      remediation: password_policy
     - id: RHEL7-FW-ENABLED
       title: Enforce firewall configuration
       severity: medium
-      remediation: ""
+      remediation: firewall
   rhel8:
     - id: RHEL8-AUDITD-ENABLED
       title: Enable auditd
       severity: high
-      remediation: ""
+      remediation: auditd
     - id: RHEL8-FIPS-ENABLED
       title: Enable FIPS mode
       severity: medium
@@ -66,16 +66,16 @@ by_os:
     - id: RHEL8-PASSWORD-POLICY
       title: Enforce password policy
       severity: medium
-      remediation: ""
+      remediation: password_policy
     - id: RHEL8-FW-ENABLED
       title: Enforce firewall configuration
       severity: medium
-      remediation: ""
+      remediation: firewall
   sles12:
     - id: SLES12-AUDITD-ENABLED
       title: Enable auditd
       severity: high
-      remediation: ""
+      remediation: auditd
     - id: SLES12-FIPS-ENABLED
       title: Enable FIPS mode
       severity: medium
@@ -83,8 +83,8 @@ by_os:
     - id: SLES12-PASSWORD-POLICY
       title: Enforce password policy
       severity: medium
-      remediation: ""
+      remediation: password_policy
     - id: SLES12-FW-ENABLED
       title: Enforce firewall configuration
       severity: medium
-      remediation: ""
+      remediation: firewall

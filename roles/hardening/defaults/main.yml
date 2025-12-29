@@ -19,3 +19,21 @@ hardening:
   sudo:
     use_pty: true
     logfile: /var/log/sudo.log
+  auditd:
+    package: audit
+    service: auditd
+  password_policy:
+    pass_max_days: 60
+    pass_min_days: 1
+    pass_min_len: 15
+    pass_warn_age: 7
+    pwquality:
+      minlen: 15
+      dcredit: -1
+      ucredit: -1
+      lcredit: -1
+      ocredit: -1
+      minclass: 4
+  firewall:
+    package: firewalld
+    service: firewalld

@@ -1,0 +1,10 @@
+- name: "{{ control_id }} | Install firewall package"
+  ansible.builtin.package:
+    name: "{{ hardening_firewall_package }}"
+    state: present
+
+- name: "{{ control_id }} | Ensure firewall service is enabled and started"
+  ansible.builtin.service:
+    name: "{{ hardening_firewall_service }}"
+    state: started
+    enabled: true
