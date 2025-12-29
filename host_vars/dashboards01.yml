@@ -1,0 +1,55 @@
+hostname: dashboards01
+os_family: rhel
+os_version: "8.10"
+deploy_method: pxe_iso
+
+roles:
+  - common
+  - grafana
+  - rsyslog_forwarder
+  - promtail
+  - domain_auth
+
+grafana:
+  ldap:
+    enabled: true
+    servers:
+      - host: "freeipa01.example.local"
+        port: 389
+        use_ssl: false
+        start_tls: false
+        ssl_skip_verify: true
+        bind_dn: "uid=admin,cn=users,cn=accounts,dc=example,dc=local"
+        bind_password: "changeme"
+        search_filter: "(uid=%s)"
+        search_base_dns:
+          - "cn=users,cn=accounts,dc=example,dc=local"
+        group_search_base_dns:
+          - "cn=groups,cn=accounts,dc=example,dc=local"
+        group_search_filter: "(&(objectClass=posixGroup)(memberUid=%s))"
+        admin_group: "cn=grafana-admins,cn=groups,cn=accounts,dc=example,dc=local"
+        editor_group: "cn=grafana-editors,cn=groups,cn=accounts,dc=example,dc=local"
+  datasources:
+    enabled: true
+    sources:
+      - name: Loki
+        type: loki
+        access: proxy
+        url: "http://loki01.example.local:3100"
+        is_default: true
+
+rsyslog_forwarder:
+  enabled: true
+  collector_host: "log-collector01.example.local"
+  collector_port: 514
+
+promtail:
+  loki_url: "http://loki01.example.local:3100"
+
+domain_auth:
+  enabled: false
+  domain: "example.local"
+  realm: "EXAMPLE.LOCAL"
+  ipa_server: "freeipa01.example.local"
+  sudo_groups:
+    - "observability"

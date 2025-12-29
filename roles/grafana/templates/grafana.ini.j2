@@ -1,0 +1,18 @@
+[server]
+http_port = {{ grafana.config.server.http_port }}
+domain = {{ grafana.config.server.domain }}
+root_url = {{ grafana.config.server.root_url }}
+
+[auth]
+disable_login_form = {{ grafana.config.auth.disable_login_form | lower }}
+disable_signout_menu = {{ grafana.config.auth.disable_signout_menu | lower }}
+
+[auth.ldap]
+enabled = {{ grafana.ldap.enabled | lower }}
+config_file = {{ grafana.ldap.config_path }}
+
+[users]
+allow_sign_up = {{ grafana.config.users.allow_sign_up | lower }}
+
+[security]
+allow_embedding = {{ grafana.config.security.allow_embedding | lower }}

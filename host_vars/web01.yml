@@ -1,0 +1,32 @@
+hostname: web01
+os_family: rhel
+os_version: "8.10"
+deploy_method: pxe_iso
+
+roles:
+  - common
+  - web_server
+  - rsyslog_forwarder
+  - promtail
+  - domain_auth
+
+web_server:
+  service_name: httpd
+  listen_port: 80
+  index_content: "Web OK"
+
+rsyslog_forwarder:
+  enabled: true
+  collector_host: "log-collector01.example.local"
+  collector_port: 514
+
+promtail:
+  loki_url: "http://loki01.example.local:3100"
+
+domain_auth:
+  enabled: false
+  domain: "example.local"
+  realm: "EXAMPLE.LOCAL"
+  ipa_server: "freeipa01.example.local"
+  sudo_groups:
+    - "web-admins"

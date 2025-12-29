@@ -1,0 +1,10 @@
+- name: Install node_exporter agent
+  ansible.builtin.package:
+    name: "{{ node_exporter.package }}"
+    state: present
+
+- name: Ensure node_exporter service is enabled and started
+  ansible.builtin.service:
+    name: "{{ node_exporter.service }}"
+    state: started
+    enabled: true

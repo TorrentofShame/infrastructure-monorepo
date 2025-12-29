@@ -1,0 +1,12 @@
+promtail:
+  package: promtail
+  service: promtail
+  config_path: /etc/promtail/promtail.yml
+  loki_url: ""
+  labels:
+    job: "system"
+  log_paths:
+    - /var/log/messages
+    - /var/log/secure
+    - /var/log/syslog
+    - /var/log/ipa/*.log

@@ -19,3 +19,7 @@ vsphere:
 iscsi:
   target_ip: "192.0.2.50"
   target_iqn: "iqn.2024-01.local:linux-image"
+
+logging:
+  rsyslog_collector_host: "log-collector01.example.local"
+  loki_url: "http://loki01.example.local:3100"

@@ -1,0 +1,16 @@
+- name: Install postgresql
+  ansible.builtin.package:
+    name: "{{ postgresql.package }}"
+    state: present
+
+- name: Initialize database (RHEL)
+  ansible.builtin.command: "postgresql-setup --initdb"
+  args:
+    creates: "{{ postgresql.data_dir }}/PG_VERSION"
+  when: os_family == 'rhel'
+
+- name: Ensure postgresql service is enabled and started
+  ansible.builtin.service:
+    name: "{{ postgresql.service }}"
+    state: started
+    enabled: true

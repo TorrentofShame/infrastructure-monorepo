@@ -1,0 +1,14 @@
+freeipa:
+  install_enabled: false
+  domain: "example.local"
+  realm: "EXAMPLE.LOCAL"
+  admin_password: "changeme"
+  ds_password: "changeme"
+  ip_address: ""
+  hostname: ""
+  packages:
+    rhel:
+      - ipa-server
+      - ipa-server-dns
+    sles:
+      - freeipa-server

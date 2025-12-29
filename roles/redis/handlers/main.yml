@@ -1,0 +1,4 @@
+- name: Restart app
+  ansible.builtin.service:
+    name: "{{ redis.service }}"
+    state: restarted

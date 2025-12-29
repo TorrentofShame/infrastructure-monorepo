@@ -1,0 +1,33 @@
+hostname: loki01
+os_family: rhel
+os_version: "8.10"
+deploy_method: pxe_iso
+
+roles:
+  - common
+  - loki
+  - rsyslog_forwarder
+  - promtail
+  - domain_auth
+
+loki:
+  package: loki
+  service: loki
+  http_listen_port: 3100
+  storage_dir: /var/lib/loki
+
+promtail:
+  loki_url: "http://loki01.example.local:3100"
+
+rsyslog_forwarder:
+  enabled: true
+  collector_host: "log-collector01.example.local"
+  collector_port: 514
+
+domain_auth:
+  enabled: false
+  domain: "example.local"
+  realm: "EXAMPLE.LOCAL"
+  ipa_server: "freeipa01.example.local"
+  sudo_groups:
+    - "ops"

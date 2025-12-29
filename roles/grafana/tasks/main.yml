@@ -1,0 +1,78 @@
+- name: Install dashboard package
+  ansible.builtin.package:
+    name: "{{ grafana.package }}"
+    state: present
+
+- name: Configure grafana
+  ansible.builtin.template:
+    src: grafana.ini.j2
+    dest: /etc/grafana/grafana.ini
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart grafana
+
+- name: Configure grafana LDAP (FreeIPA)
+  ansible.builtin.template:
+    src: ldap.toml.j2
+    dest: "{{ grafana.ldap.config_path }}"
+    owner: root
+    group: root
+    mode: "0640"
+  when: grafana.ldap.enabled | bool
+  notify: Restart grafana
+
+- name: Ensure grafana provisioning directories exist
+  ansible.builtin.file:
+    path: /etc/grafana/provisioning/datasources
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: grafana.datasources.enabled | bool
+
+- name: Configure grafana datasources
+  ansible.builtin.template:
+    src: datasources.yml.j2
+    dest: /etc/grafana/provisioning/datasources/datasources.yml
+    owner: root
+    group: root
+    mode: "0644"
+  when: grafana.datasources.enabled | bool
+  notify: Restart grafana
+
+- name: Ensure grafana dashboards directory exists
+  ansible.builtin.file:
+    path: /etc/grafana/provisioning/dashboards
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: grafana.dashboards.enabled | bool
+
+- name: Configure grafana dashboard provider
+  ansible.builtin.template:
+    src: dashboards.yml.j2
+    dest: /etc/grafana/provisioning/dashboards/dashboards.yml
+    owner: root
+    group: root
+    mode: "0644"
+  when: grafana.dashboards.enabled | bool
+  notify: Restart grafana
+
+- name: Provision dashboards
+  ansible.builtin.template:
+    src: "dashboards/{{ item }}.j2"
+    dest: "/etc/grafana/provisioning/dashboards/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ grafana.dashboards.files }}"
+  when: grafana.dashboards.enabled | bool
+  notify: Restart grafana
+
+- name: Ensure dashboard service is enabled and started
+  ansible.builtin.service:
+    name: "{{ grafana.service }}"
+    state: started
+    enabled: true

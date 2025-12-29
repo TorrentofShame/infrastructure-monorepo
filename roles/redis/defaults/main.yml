@@ -1,0 +1,4 @@
+redis:
+  package: redis
+  service: redis
+  listen_port: 6379

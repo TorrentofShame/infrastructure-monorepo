@@ -1,0 +1,23 @@
+- name: Install log collector package
+  ansible.builtin.package:
+    name: "{{ rsyslog_collector.package }}"
+    state: present
+
+- name: Configure rsyslog listener
+  ansible.builtin.copy:
+    dest: /etc/rsyslog.d/10-collector.conf
+    content: |
+      # Managed by Ansible
+      module(load="imtcp")
+      input(type="imtcp" port="{{ rsyslog_collector.listen_port }}")
+    owner: root
+    group: root
+    mode: "0644"
+  when: rsyslog_collector.listen_tcp | bool
+  notify: Restart rsyslog
+
+- name: Ensure log collector service is enabled and started
+  ansible.builtin.service:
+    name: "{{ rsyslog_collector.service }}"
+    state: started
+    enabled: true

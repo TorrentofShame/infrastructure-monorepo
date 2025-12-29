@@ -1,0 +1,62 @@
+{
+  "uid": "logs-overview",
+  "title": "Logs Overview",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["logs", "loki"],
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "type": "query",
+        "datasource": "{{ grafana.dashboards.datasource }}",
+        "query": "label_values(host)",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": { "selected": false, "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Log Lines (1h)",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "sum(count_over_time({host=~\"$host\"}[1h]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeSeries",
+      "title": "Log Volume by Host",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 6, "y": 0, "w": 18, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (host) (rate({host=~\"$host\"}[5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "Recent Logs",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 10 },
+      "targets": [
+        {
+          "expr": "{host=~\"$host\"}",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

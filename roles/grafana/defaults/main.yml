@@ -1,0 +1,51 @@
+grafana:
+  package: grafana
+  service: grafana-server
+  config:
+    server:
+      http_port: 3000
+      domain: "localhost"
+      root_url: "http://localhost:3000"
+    auth:
+      disable_login_form: false
+      disable_signout_menu: false
+    users:
+      allow_sign_up: false
+    security:
+      allow_embedding: false
+  ldap:
+    enabled: false
+    config_path: /etc/grafana/ldap.toml
+    servers:
+      - host: "freeipa01.example.local"
+        port: 389
+        use_ssl: false
+        start_tls: false
+        ssl_skip_verify: true
+        bind_dn: "uid=admin,cn=users,cn=accounts,dc=example,dc=local"
+        bind_password: ""
+        search_filter: "(uid=%s)"
+        search_base_dns:
+          - "cn=users,cn=accounts,dc=example,dc=local"
+        group_search_base_dns:
+          - "cn=groups,cn=accounts,dc=example,dc=local"
+        group_search_filter: "(&(objectClass=posixGroup)(memberUid=%s))"
+        admin_group: "grafana-admins"
+        editor_group: "grafana-editors"
+  datasources:
+    enabled: true
+    sources:
+      - name: Loki
+        type: loki
+        access: proxy
+        url: "http://loki01.example.local:3100"
+        is_default: true
+  dashboards:
+    enabled: true
+    folder: "Infrastructure"
+    provider_name: "infra-dashboards"
+    datasource: "Loki"
+    files:
+      - logs-overview.json
+      - freeipa-auth.json
+      - system-activity.json

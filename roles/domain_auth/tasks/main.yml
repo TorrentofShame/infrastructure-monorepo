@@ -1,0 +1,46 @@
+- name: Select domain join packages
+  ansible.builtin.set_fact:
+    domain_auth_packages: "{{ domain_auth.packages[os_family] | default([]) }}"
+
+- name: Install domain join packages
+  ansible.builtin.package:
+    name: "{{ domain_auth_packages }}"
+    state: present
+  when: domain_auth_packages | length > 0
+
+- name: Configure sssd
+  ansible.builtin.template:
+    src: sssd.conf.j2
+    dest: /etc/sssd/sssd.conf
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart sssd
+
+- name: Configure sudoers for domain groups
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/domain-groups
+    content: |
+      # Managed by Ansible
+      {% for group in domain_auth.sudo_groups %}
+      %{{ group }} ALL=(ALL) ALL
+      {% endfor %}
+    owner: root
+    group: root
+    mode: "0440"
+
+- name: Join domain (optional)
+  ansible.builtin.command: >-
+    ipa-client-install
+    --unattended
+    --domain={{ domain_auth.domain }}
+    --realm={{ domain_auth.realm }}
+    --server={{ domain_auth.ipa_server }}
+    --principal={{ domain_auth.join_user }}
+    --password={{ domain_auth.join_password }}
+    --mkhomedir
+  args:
+    creates: /etc/ipa/default.conf
+  when:
+    - domain_auth.enabled | bool
+    - domain_auth.join_password | length > 0

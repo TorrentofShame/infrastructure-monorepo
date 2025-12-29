@@ -1,0 +1,12 @@
+[sssd]
+services = nss, pam, sudo
+config_file_version = 2
+domains = {{ domain_auth.domain }}
+
+[domain/{{ domain_auth.domain }}]
+id_provider = ipa
+ipa_server = {{ domain_auth.ipa_server }}
+ipa_domain = {{ domain_auth.domain }}
+ipa_hostname = {{ ansible_facts['fqdn'] | default(inventory_hostname) }}
+cache_credentials = true
+krb5_store_password_if_offline = true

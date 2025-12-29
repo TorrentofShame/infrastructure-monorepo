@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: {{ grafana.dashboards.provider_name }}
+    orgId: 1
+    folder: {{ grafana.dashboards.folder }}
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 10
+    options:
+      path: /etc/grafana/provisioning/dashboards

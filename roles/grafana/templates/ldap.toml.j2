@@ -1,0 +1,27 @@
+{% for server in grafana.ldap.servers %}
+[[servers]]
+host = "{{ server.host }}"
+port = {{ server.port }}
+use_ssl = {{ server.use_ssl | lower }}
+start_tls = {{ server.start_tls | lower }}
+ssl_skip_verify = {{ server.ssl_skip_verify | lower }}
+bind_dn = "{{ server.bind_dn }}"
+bind_password = "{{ server.bind_password }}"
+search_filter = "{{ server.search_filter }}"
+search_base_dns = [
+{% for base in server.search_base_dns %}  "{{ base }}",
+{% endfor %}]
+
+group_search_base_dns = [
+{% for base in server.group_search_base_dns %}  "{{ base }}",
+{% endfor %}]
+
+group_search_filter = "{{ server.group_search_filter }}"
+
+[[servers.group_mappings]]
+group_dn = "{{ server.admin_group }}"
+org_role = "Admin"
+[[servers.group_mappings]]
+group_dn = "{{ server.editor_group }}"
+org_role = "Editor"
+{% endfor %}

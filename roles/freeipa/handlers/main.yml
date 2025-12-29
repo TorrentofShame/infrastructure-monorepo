@@ -1,0 +1,4 @@
+- name: Restart ipa
+  ansible.builtin.service:
+    name: ipa
+    state: restarted
