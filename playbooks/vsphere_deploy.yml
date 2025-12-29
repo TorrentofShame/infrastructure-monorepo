@@ -27,11 +27,16 @@
         cluster: "{{ vsphere.cluster }}"
         datastore: "{{ vsphere.datastore }}"
         name: "{{ item }}"
-        template: "{{ hv.vsphere.template }}"
+        template: "{{ hv.vsphere.template | default(omit) }}"
+        guest_id: "{{ hv.vsphere.guest_id | default(omit) }}"
         folder: "{{ hv.vsphere.vm_folder | default('') }}"
         hardware:
           memory_mb: "{{ hv.vsphere.memory_mb | default(4096) }}"
           num_cpus: "{{ hv.vsphere.cpu | default(2) }}"
+          scsi: "{{ hv.vsphere.scsi_type | default('paravirtual') }}"
+          scsi_controller: "{{ hv.vsphere.scsi_controller | default('paravirtual') }}"
+        networks: "{{ hv.vsphere.networks | default([]) }}"
+        disk: "{{ hv.vsphere.disks | default([]) }}"
         state: poweredon
       loop: "{{ groups['all'] | default([]) }}"
       when: hv.deploy_method == 'vsphere'

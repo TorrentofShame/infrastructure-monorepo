@@ -12,10 +12,19 @@ roles:
 - promtail
 - domain_auth
 vsphere:
-  template: RHEL8-BaseTemplate
   vm_folder: Staging
   cpu: 2
   memory_mb: 4096
+  guest_id: rhel8_64Guest
+  scsi_type: paravirtual
+  scsi_controller: paravirtual
+  networks:
+  - name: VM Network
+    device_type: vmxnet3
+  disks:
+  - size_gb: 40
+    type: thin
+    datastore: datastore1
 rsyslog_forwarder:
   enabled: true
   collector_host: log-collector01.example.local

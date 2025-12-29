@@ -35,8 +35,8 @@ def validate_host(path: Path) -> list[str]:
         vsphere_cfg = data.get("vsphere", {})
         if not isinstance(vsphere_cfg, dict):
             errors.append(f"{path}: vsphere must be a mapping for vsphere deploy_method")
-        elif "template" not in vsphere_cfg:
-            errors.append(f"{path}: vsphere.template is required")
+        elif "template" not in vsphere_cfg and "guest_id" not in vsphere_cfg:
+            errors.append(f"{path}: vsphere.template or vsphere.guest_id is required")
 
     if deploy_method in {"pxe_iso", "pxe_netboot"}:
         pxe_cfg = data.get("pxe", {})

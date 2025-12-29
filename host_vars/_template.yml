@@ -44,3 +44,18 @@ promtail:
 web_server:
   service_name: httpd
   listen_port: 80
+
+vsphere:
+  template: "RHEL8-BaseTemplate"
+  vm_folder: "Staging"
+  cpu: 2
+  memory_mb: 4096
+  scsi_type: paravirtual
+  scsi_controller: paravirtual
+  networks:
+    - name: "VM Network"
+      device_type: vmxnet3
+  disks:
+    - size_gb: 40
+      type: thin
+      datastore: datastore1
