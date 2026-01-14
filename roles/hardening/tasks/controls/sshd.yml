@@ -1,0 +1,21 @@
+- name: "{{ control_id }} | Check sshd_config exists"
+  ansible.builtin.stat:
+    path: /etc/ssh/sshd_config
+  register: sshd_cfg
+
+- name: "{{ control_id }} | Configure sshd settings"
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^{{ item.key }}"
+    line: "{{ item.key }} {{ item.value }}"
+    create: false
+  loop:
+    - { key: "PermitRootLogin", value: "{{ hardening.ssh.disable_root_login | ternary('no', 'yes') }}" }
+    - { key: "PermitEmptyPasswords", value: "no" }
+    - { key: "MaxAuthTries", value: "{{ hardening.ssh.max_auth_tries }}" }
+    - { key: "ClientAliveInterval", value: "{{ hardening.ssh.client_alive_interval }}" }
+    - { key: "ClientAliveCountMax", value: "{{ hardening.ssh.client_alive_count_max }}" }
+    - { key: "LogLevel", value: "{{ hardening.ssh.log_level }}" }
+    - { key: "Port", value: "{{ hardening.ssh.port }}" }
+  notify: Restart sshd
+  when: sshd_cfg.stat.exists

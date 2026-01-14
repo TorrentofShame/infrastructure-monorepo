@@ -1,0 +1,13 @@
+# Managed by Ansible
+{{ rsyslog_collector.logrotate.path }} {
+  rotate {{ rsyslog_collector.logrotate.rotate }}
+  {{ rsyslog_collector.logrotate.frequency }}
+  {% if rsyslog_collector.logrotate.compress %}compress{% endif %}
+  {% if rsyslog_collector.logrotate.missingok %}missingok{% endif %}
+  {% if rsyslog_collector.logrotate.notifempty %}notifempty{% endif %}
+  create {{ rsyslog_collector.logrotate.create }}
+  sharedscripts
+  postrotate
+    systemctl reload {{ rsyslog_collector_service_name | default(rsyslog_collector.service) }} >/dev/null 2>&1 || true
+  endscript
+}

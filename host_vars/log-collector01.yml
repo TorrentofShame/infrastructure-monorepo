@@ -1,0 +1,30 @@
+hostname: log-collector01
+os_family: sles
+os_version: '12'
+deploy_method: pxe_iso
+depends_on:
+- freeipa01
+roles:
+- common
+- hardening
+- rsyslog_collector
+- promtail
+- domain_auth
+rsyslog_collector:
+  package: rsyslog
+  service: rsyslog
+  listen_tcp: true
+  listen_port: 514
+promtail:
+  loki_url: http://loki01.example.local:3100
+domain_auth:
+  enabled: true
+  domain: '{{ ipa.domain }}'
+  realm: '{{ ipa.realm }}'
+  ipa_server: '{{ ipa.server }}'
+  sudo_groups:
+  - log-admins
+  join_user: '{{ vault_ipa_join_user }}'
+  join_password: '{{ vault_ipa_join_password }}'
+pxe:
+  iso_name: log-collector01.iso

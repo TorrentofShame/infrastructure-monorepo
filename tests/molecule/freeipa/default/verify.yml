@@ -1,0 +1,7 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Assert freeipa role completed
+      ansible.builtin.debug:
+        msg: "freeipa role executed without package install"

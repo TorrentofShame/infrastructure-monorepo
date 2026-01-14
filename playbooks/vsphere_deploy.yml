@@ -1,0 +1,45 @@
+# Provision or update VMs in vSphere from host vars.
+# Purpose: deploy test or staging VMs using templates/disks/networks.
+# Usage: ansible-playbook playbooks/vsphere_deploy.yml -i inventories/staging/hosts.yml --limit "testdp_vsphere01"
+- name: Deploy or update VMs in vSphere
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Validate vSphere inputs
+      ansible.builtin.assert:
+        that:
+          - vsphere is defined
+          - vsphere.vcenter is defined
+          - vsphere.datacenter is defined
+          - vsphere.cluster is defined
+          - vsphere.datastore is defined
+          - vsphere.user is defined
+          - vsphere.password is defined
+        fail_msg: "Define vSphere connection details under vsphere.*"
+
+    - name: Deploy VMs for hosts using vsphere deploy_method
+      vars:
+        hv: "{{ hostvars[item] }}"
+      community.vmware.vmware_guest:
+        hostname: "{{ vsphere.vcenter }}"
+        username: "{{ vsphere.user }}"
+        password: "{{ vsphere.password }}"
+        validate_certs: "{{ vsphere.validate_certs | default(false) }}"
+        datacenter: "{{ vsphere.datacenter }}"
+        cluster: "{{ vsphere.cluster }}"
+        datastore: "{{ vsphere.datastore }}"
+        name: "{{ item }}"
+        template: "{{ hv.vsphere.template | default(omit) }}"
+        guest_id: "{{ hv.vsphere.guest_id | default(omit) }}"
+        folder: "{{ hv.vsphere.vm_folder | default('') }}"
+        hardware:
+          memory_mb: "{{ hv.vsphere.memory_mb | default(4096) }}"
+          num_cpus: "{{ hv.vsphere.cpu | default(2) }}"
+          scsi: "{{ hv.vsphere.scsi_type | default('paravirtual') }}"
+          scsi_controller: "{{ hv.vsphere.scsi_controller | default('paravirtual') }}"
+        networks: "{{ hv.vsphere.networks | default([]) }}"
+        disk: "{{ hv.vsphere.disks | default([]) }}"
+        state: poweredon
+      loop: "{{ groups['all'] | default([]) }}"
+      when: hv.deploy_method == 'vsphere'

@@ -1,0 +1,6 @@
+- name: "{{ control_id }} | Ensure rsyslog is enabled"
+  ansible.builtin.service:
+    name: "{{ hardening_rsyslog_service }}"
+    state: started
+    enabled: true
+  when: hardening.manage_services | bool

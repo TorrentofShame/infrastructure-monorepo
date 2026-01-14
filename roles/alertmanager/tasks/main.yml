@@ -1,0 +1,35 @@
+- name: Install alertmanager package
+  ansible.builtin.package:
+    name: "{{ alertmanager.package }}"
+    state: present
+  when:
+    - alertmanager.enabled | bool
+    - alertmanager.install_packages | bool
+
+- name: Ensure alertmanager config directory exists
+  ansible.builtin.file:
+    path: /etc/alertmanager
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: alertmanager.enabled | bool
+
+- name: Configure alertmanager
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ alertmanager.config_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: alertmanager.enabled | bool
+  notify: Restart alertmanager
+
+- name: Ensure alertmanager service is enabled and started
+  ansible.builtin.service:
+    name: "{{ alertmanager.service }}"
+    state: started
+    enabled: true
+  when:
+    - alertmanager.enabled | bool
+    - alertmanager.manage_service | bool

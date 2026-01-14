@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check promtail config exists
+      ansible.builtin.stat:
+        path: /etc/promtail/promtail.yml
+      register: promtail_cfg
+
+    - name: Assert promtail config exists
+      ansible.builtin.assert:
+        that:
+          - promtail_cfg.stat.exists

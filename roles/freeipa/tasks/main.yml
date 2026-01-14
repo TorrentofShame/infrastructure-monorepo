@@ -1,0 +1,29 @@
+- name: Select FreeIPA packages
+  ansible.builtin.set_fact:
+    freeipa_packages: "{{ freeipa.packages[os_family] | default([]) }}"
+
+- name: Install FreeIPA server packages
+  ansible.builtin.package:
+    name: "{{ freeipa_packages }}"
+    state: present
+  when:
+    - freeipa.enabled | bool
+    - freeipa.install_packages | bool
+    - freeipa_packages | length > 0
+
+- name: Run FreeIPA server install (optional)
+  ansible.builtin.command: >-
+    ipa-server-install
+    --unattended
+    --domain={{ freeipa.domain }}
+    --realm={{ freeipa.realm }}
+    --ds-password={{ freeipa.ds_password }}
+    --admin-password={{ freeipa.admin_password }}
+    {% if freeipa.hostname %}--hostname={{ freeipa.hostname }}{% endif %}
+    {% if freeipa.ip_address %}--ip-address={{ freeipa.ip_address }}{% endif %}
+    --setup-dns
+  args:
+    creates: /etc/ipa/default.conf
+  when:
+    - freeipa.enabled | bool
+    - freeipa.install_enabled | bool

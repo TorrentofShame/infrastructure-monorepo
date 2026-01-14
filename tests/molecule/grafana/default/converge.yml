@@ -1,0 +1,30 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: grafana
+      vars:
+        grafana:
+          enabled: true
+          install_packages: false
+          manage_service: false
+          config:
+            server:
+              http_port: 3000
+              domain: "localhost"
+              root_url: "http://localhost:3000"
+          datasources:
+            enabled: true
+            sources:
+              - name: Loki
+                type: loki
+                access: proxy
+                url: "http://loki01.example.local:3100"
+                is_default: true
+          dashboards:
+            enabled: true
+            folder: "Infrastructure"
+            provider_name: "infra-dashboards"
+            datasource: "Loki"
+            files:
+              - logs-overview.json

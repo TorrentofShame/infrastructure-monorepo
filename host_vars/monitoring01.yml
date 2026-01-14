@@ -1,0 +1,34 @@
+hostname: monitoring01
+os_family: rhel
+os_version: '7.9'
+deploy_method: pxe_iso
+depends_on:
+- freeipa01
+- log-collector01
+roles:
+- common
+- hardening
+- node_exporter
+- rsyslog_forwarder
+- promtail
+- domain_auth
+node_exporter:
+  package: prometheus-node-exporter
+  service: node_exporter
+rsyslog_forwarder:
+  enabled: true
+  collector_host: log-collector01.example.local
+  collector_port: 514
+promtail:
+  loki_url: http://loki01.example.local:3100
+domain_auth:
+  enabled: true
+  domain: '{{ ipa.domain }}'
+  realm: '{{ ipa.realm }}'
+  ipa_server: '{{ ipa.server }}'
+  sudo_groups:
+  - ops
+  join_user: '{{ vault_ipa_join_user }}'
+  join_password: '{{ vault_ipa_join_password }}'
+pxe:
+  iso_name: monitoring01.iso

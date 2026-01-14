@@ -1,0 +1,13 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: domain_auth
+      vars:
+        domain_auth:
+          enabled: false
+          domain: example.local
+          realm: EXAMPLE.LOCAL
+          ipa_server: freeipa01.example.local
+          sudo_groups:
+            - ops

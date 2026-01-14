@@ -1,0 +1,19 @@
+domain_auth:
+  enabled: false
+  domain: "example.local"
+  realm: "EXAMPLE.LOCAL"
+  ipa_server: "ipa.example.local"
+  join_user: "admin"
+  join_password: ""
+  packages:
+    rhel:
+      - ipa-client
+      - sssd
+      - oddjob
+      - oddjob-mkhomedir
+      - realmd
+    sles:
+      - sssd
+      - sssd-tools
+      - oddjob
+  sudo_groups: []

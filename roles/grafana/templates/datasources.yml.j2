@@ -1,0 +1,10 @@
+apiVersion: 1
+
+datasources:
+{% for source in grafana.datasources.sources %}
+  - name: {{ source.name }}
+    type: {{ source.type }}
+    access: {{ source.access }}
+    url: {{ source.url }}
+    isDefault: {{ source.is_default | default(false) | lower }}
+{% endfor %}

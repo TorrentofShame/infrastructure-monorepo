@@ -1,0 +1,4 @@
+- name: Restart alertmanager
+  ansible.builtin.service:
+    name: "{{ alertmanager.service }}"
+    state: restarted

@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check loki config exists
+      ansible.builtin.stat:
+        path: /etc/loki/loki.yml
+      register: loki_cfg
+
+    - name: Assert loki config exists
+      ansible.builtin.assert:
+        that:
+          - loki_cfg.stat.exists

@@ -1,0 +1,62 @@
+{
+  "uid": "system-activity",
+  "title": "System Activity",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["system"],
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "type": "query",
+        "datasource": "{{ grafana.dashboards.datasource }}",
+        "query": "label_values(host)",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": { "selected": false, "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeSeries",
+      "title": "SSH Login Events",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 6 },
+      "targets": [
+        {
+          "expr": "sum by (host) (count_over_time({host=~\"$host\"} |= \"sshd\" |= \"Accepted\" [5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeSeries",
+      "title": "Sudo Usage",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 6 },
+      "targets": [
+        {
+          "expr": "sum by (host) (count_over_time({host=~\"$host\"} |= \"sudo\" [5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "Security Logs",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 0, "y": 6, "w": 24, "h": 10 },
+      "targets": [
+        {
+          "expr": "{host=~\"$host\"} |= \"sshd\" or {host=~\"$host\"} |= \"sudo\"",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

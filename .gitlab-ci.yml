@@ -1,0 +1,166 @@
+stages:
+  - lint
+  - validate
+  - syntax
+  - test
+  - compliance
+
+default:
+  image: python:3.11
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends gawk
+    - pip install -r requirements.txt
+    - ansible-galaxy collection install -r requirements.yml
+
+yamllint:
+  stage: lint
+  script:
+    - mkdir reports
+    - >
+      yamllint -f parsable . | tee >(awk '
+      BEGIN {FS = ":"; ORS="\n"; first=1}
+      {
+          gsub(/^[ \t]+|[ \t]+$|"/, "", $4);
+          match($4, /^\[(warning|error)\](.*)\((.*)\)$/, a);
+          sev = (a[1] == "error" ? "major" : "minor");
+          if (first) {
+              first=0;
+              printf("[");
+          } else {
+              printf(",");
+          }
+          printf("{\"location\":{\"path\":\"%s\",\"lines\":{\"begin\":%s,"\
+                 "\"end\":%s}},\"severity\":\"%s\",\"check_name\":\"%s\","\
+                 "\"categories\":[\"Style\"],\"type\":\"issue\","\
+                 "\"description\":\"%s\"}", $1, $2, $3, sev, a[3], a[2]);
+      }
+      END { if (!first) printf("]\n"); }' > reports/codequality.json)
+  artifacts:
+    when: always
+    paths:
+      - reports
+    expire_in: 1 week
+    reports:
+      codequality: reports/codequality.json
+
+ansible-lint:
+  stage: lint
+  script:
+    - ansible-lint
+
+validate-config:
+  stage: validate
+  script:
+    - scripts/validate-config.py
+
+vault-preflight:
+  stage: validate
+  script:
+    - scripts/check-vault-encryption.py
+
+waiver-lint:
+  stage: validate
+  script:
+    - scripts/check-stig-waivers.py
+
+syntax-check:
+  stage: syntax
+  script:
+    - ansible-playbook --syntax-check playbooks/configure.yml -i inventories/staging/hosts.yml
+    - ansible-playbook --syntax-check playbooks/iso_build.yml
+    - ansible-playbook --syntax-check playbooks/image_build.yml
+    - ansible-playbook --syntax-check playbooks/vsphere_deploy.yml
+    - ansible-playbook --syntax-check playbooks/pxe_install.yml
+
+molecule:
+  stage: test
+  rules:
+    - if: '$RUN_MOLECULE == "true"'
+  script:
+    - for scenario in tests/molecule/*; do (cd "$scenario" && molecule test -s default); done
+
+robot:
+  stage: test
+  rules:
+    - if: '$RUN_ROBOT == "true"'
+  script:
+    - robot tests/robot
+
+testinfra:
+  stage: test
+  rules:
+    - if: '$RUN_TESTINFRA == "true"'
+  script:
+    - pytest -q tests/testinfra --connection=ansible --ansible-inventory inventories/staging/hosts.yml
+
+integration:
+  stage: test
+  rules:
+    - if: '$RUN_INTEGRATION == "true"'
+  script:
+    - ansible-playbook playbooks/configure.yml -i inventories/staging/hosts.yml --limit "freeipa01"
+    - ansible-playbook playbooks/configure.yml -i inventories/staging/hosts.yml --limit "log-collector01,loki01,prometheus01,dashboards01"
+
+compliance:
+  stage: compliance
+  rules:
+    - if: '$RUN_COMPLIANCE == "true"'
+  script:
+    - ansible-playbook playbooks/openscap_scan.yml -i inventories/staging/hosts.yml --limit "openscap_targets"
+    - scripts/openscap_check.py artifacts/openscap-reports
+  artifacts:
+    when: always
+    paths:
+      - artifacts/openscap-reports/
+
+compliance-report:
+  stage: compliance
+  rules:
+    - if: '$RUN_COMPLIANCE_REPORT == "true"'
+  script:
+    - ansible-playbook playbooks/compliance_report.yml -i inventories/staging/hosts.yml
+  artifacts:
+    when: always
+    paths:
+      - artifacts/stig-reports/
+
+iso-build:
+  stage: test
+  rules:
+    - if: '$RUN_ISO_BUILD == "true"'
+  script:
+    - apt-get update
+    - apt-get install -y xorriso
+    - ansible-playbook playbooks/iso_build.yml -e "os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_iso=staging-rhel.iso"
+
+pxe-validate:
+  stage: test
+  rules:
+    - if: '$RUN_PXE_VALIDATE == "true"'
+  script:
+    - ansible-playbook playbooks/pxe_install.yml -i inventories/staging/hosts.yml -e "pxe_output_dir=artifacts/pxe-output"
+    - scripts/validate-pxe-output.py --output-dir artifacts/pxe-output
+  artifacts:
+    when: always
+    paths:
+      - artifacts/pxe-output/
+
+packer-build:
+  stage: test
+  rules:
+    - if: '$RUN_PACKER == "true"'
+  script:
+    - apt-get update
+    - apt-get install -y wget unzip
+    - wget -q https://releases.hashicorp.com/packer/1.10.4/packer_1.10.4_linux_amd64.zip -O /tmp/packer.zip
+    - unzip -o /tmp/packer.zip -d /usr/local/bin
+    - packer version
+    - ansible-playbook playbooks/image_build.yml -e "image_build_method=packer os_family=rhel os_version=8.10 source_iso=/isos/rhel.iso output_image=rhel-image"
+    - ansible-playbook playbooks/image_build.yml -e "image_build_method=packer os_family=sles os_version=12 source_iso=/isos/sles.iso output_image=sles-image"
+
+vsphere-validate:
+  stage: test
+  rules:
+    - if: '$RUN_VSPHERE == "true"'
+  script:
+    - ansible-playbook playbooks/vsphere_deploy.yml -i inventories/staging/hosts.yml --limit "testdp_vsphere01"

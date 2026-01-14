@@ -1,0 +1,56 @@
+# Configure hosts with roles defined in host vars.
+# Purpose: apply baseline and service roles to target hosts.
+# Usage: ansible-playbook -i inventories/staging/hosts.yml playbooks/configure.yml
+- name: Configure hosts
+  hosts: all
+  gather_facts: true
+  vars:
+    role_list: "{{ roles | default(['common']) }}"
+  pre_tasks:
+    - name: Wait for dependencies to finish
+      vars:
+        marker_path: "{{ orchestration.marker_path | default('/var/lib/infra/orchestrated.done') }}"
+      ansible.builtin.stat:
+        path: "{{ marker_path }}"
+      register: dep_marker
+      until: dep_marker.stat.exists
+      retries: "{{ orchestration.wait_retries | default(30) }}"
+      delay: "{{ orchestration.wait_delay | default(10) }}"
+      delegate_to: "{{ item }}"
+      loop: "{{ depends_on | default([]) }}"
+      when: depends_on is defined and depends_on | length > 0
+
+    - name: Log dependency status
+      ansible.builtin.debug:
+        msg: "Dependencies satisfied for {{ inventory_hostname }}: {{ depends_on | default([]) }}"
+      when: depends_on is defined and depends_on | length > 0
+
+    - name: Validate minimum host metadata
+      ansible.builtin.assert:
+        that:
+          - os_family is defined
+          - os_version is defined
+          - deploy_method is defined
+        fail_msg: "Host vars must define os_family, os_version, and deploy_method."
+  tasks:
+    - name: Apply roles in order
+      ansible.builtin.include_role:
+        name: "{{ item }}"
+      loop: "{{ role_list }}"
+
+  post_tasks:
+    - name: Ensure orchestration marker directory exists
+      ansible.builtin.file:
+        path: "{{ orchestration.marker_path | default('/var/lib/infra/orchestrated.done') | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write orchestration marker
+      ansible.builtin.file:
+        path: "{{ orchestration.marker_path | default('/var/lib/infra/orchestrated.done') }}"
+        state: touch
+        owner: root
+        group: root
+        mode: "0644"

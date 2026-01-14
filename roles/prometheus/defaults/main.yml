@@ -1,0 +1,16 @@
+prometheus:
+  enabled: true
+  install_packages: true
+  manage_service: true
+  package: prometheus
+  service: prometheus
+  config_path: /etc/prometheus/prometheus.yml
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  node_exporter_port: 9100
+  targets: []
+  rules_path: /etc/prometheus/rules
+  rule_files:
+    - alerts.yml
+  alertmanager_targets:
+    - alertmanager01.example.local:9093

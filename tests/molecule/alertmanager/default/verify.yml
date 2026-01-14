@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check alertmanager config exists
+      ansible.builtin.stat:
+        path: /etc/alertmanager/alertmanager.yml
+      register: am_cfg
+
+    - name: Assert alertmanager config exists
+      ansible.builtin.assert:
+        that:
+          - am_cfg.stat.exists

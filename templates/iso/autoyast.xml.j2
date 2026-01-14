@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<profile>
+  <general>
+    <mode>
+      <confirm config:type="boolean">false</confirm>
+    </mode>
+  </general>
+  <users>
+    <user>
+      <username>root</username>
+      <password>{{ autoyast.root_password | default('changeme') }}</password>
+    </user>
+  </users>
+  <bootloader>
+    <loader_type>grub2</loader_type>
+  </bootloader>
+  <partitioning>
+    {% if storage is defined and storage.disks is defined %}
+    {% for disk in storage.disks %}
+    <drive>
+      <device>{{ disk.device }}</device>
+      <use>all</use>
+      <partitions>
+        {% for part in disk.partitions %}
+        <partition>
+          <filesystem>{{ part.fs }}</filesystem>
+          <mount>{{ part.mount }}</mount>
+          <size>{{ (part.size_gb | int) * 1024 }}</size>
+          {% if storage.luks_enabled | default(false) and (part.luks | default(true)) %}
+          <crypt config:type="boolean">true</crypt>
+          <crypt_password>{{ storage.luks_passphrase }}</crypt_password>
+          {% endif %}
+        </partition>
+        {% endfor %}
+      </partitions>
+    </drive>
+    {% endfor %}
+    {% else %}
+    <drive>
+      <device>/dev/sda</device>
+      <use>all</use>
+    </drive>
+    {% endif %}
+  </partitioning>
+  <software>
+    <patterns>
+      <pattern>base</pattern>
+    </patterns>
+    <packages>
+      <package>ansible</package>
+    </packages>
+  </software>
+  <scripts>
+    <script>
+      <filename>post_install_ansible.sh</filename>
+      <interpreter>shell</interpreter>
+      <chrooted config:type="boolean">true</chrooted>
+      <source><![CDATA[
+if [ -d /run/install/repo/infra ]; then
+  mkdir -p /opt/infra
+  cp -a /run/install/repo/infra/. /opt/infra/
+  if command -v zypper >/dev/null 2>&1; then
+    zypper --non-interactive install ansible || true
+  fi
+  if command -v ansible-playbook >/dev/null 2>&1; then
+    cd /opt/infra
+    ANSIBLE_CONFIG=/opt/infra/ansible.cfg \
+      ansible-playbook -i /opt/infra/offline/hosts.yml playbooks/configure.yml \
+      -e @/opt/infra/offline/extra-vars.yml || true
+  fi
+fi
+      ]]></source>
+    </script>
+  </scripts>
+</profile>

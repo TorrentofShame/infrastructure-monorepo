@@ -1,0 +1,7 @@
+redis:
+  enabled: true
+  install_packages: true
+  manage_service: true
+  package: redis
+  service: redis
+  listen_port: 6379

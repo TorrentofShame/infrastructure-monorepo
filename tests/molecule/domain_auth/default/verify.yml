@@ -1,0 +1,23 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check sssd.conf exists
+      ansible.builtin.stat:
+        path: /etc/sssd/sssd.conf
+      register: sssd_conf
+
+    - name: Assert sssd.conf exists
+      ansible.builtin.assert:
+        that:
+          - sssd_conf.stat.exists
+
+    - name: Check sudoers file exists
+      ansible.builtin.stat:
+        path: /etc/sudoers.d/domain-groups
+      register: sudoers
+
+    - name: Assert sudoers file exists
+      ansible.builtin.assert:
+        that:
+          - sudoers.stat.exists

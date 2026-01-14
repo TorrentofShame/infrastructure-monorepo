@@ -1,0 +1,7 @@
+# NOTE: Encrypt this file with ansible-vault before real use.
+vault_ipa_admin_password: "CHANGE_ME"
+vault_ipa_ds_password: "CHANGE_ME"
+vault_ipa_join_user: "admin"
+vault_ipa_join_password: "CHANGE_ME"
+vault_vsphere_user: "CHANGE_ME"
+vault_vsphere_password: "CHANGE_ME"

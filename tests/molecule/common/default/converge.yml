@@ -1,0 +1,9 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: common
+      vars:
+        common_packages: []
+        common_timezone: UTC
+        common_motd: "Molecule Test"

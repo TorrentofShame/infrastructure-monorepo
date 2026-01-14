@@ -1,0 +1,16 @@
+- name: Install app server package
+  ansible.builtin.package:
+    name: "{{ redis.package }}"
+    state: present
+  when:
+    - redis.enabled | bool
+    - redis.install_packages | bool
+
+- name: Ensure app service is enabled and started
+  ansible.builtin.service:
+    name: "{{ redis.service }}"
+    state: started
+    enabled: true
+  when:
+    - redis.enabled | bool
+    - redis.manage_service | bool

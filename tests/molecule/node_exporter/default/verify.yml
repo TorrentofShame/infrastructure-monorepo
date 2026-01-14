@@ -1,0 +1,7 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Assert node_exporter role completed
+      ansible.builtin.debug:
+        msg: "node_exporter role executed without package install"

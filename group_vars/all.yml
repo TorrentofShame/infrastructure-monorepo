@@ -1,0 +1,127 @@
+repo_name: infrastructure-monorepo
+apply_stig: true
+
+common_packages:
+  - curl
+  - vim
+  - git
+
+os_service_map:
+  default:
+    auditd:
+      package: audit
+      service: auditd
+    firewall:
+      package: firewalld
+      service: firewalld
+    node_exporter:
+      package: prometheus-node-exporter
+      service: node_exporter
+    rsyslog:
+      package: rsyslog
+      service: rsyslog
+  rhel7:
+    auditd:
+      package: audit
+      service: auditd
+    firewall:
+      package: firewalld
+      service: firewalld
+    node_exporter:
+      package: prometheus-node-exporter
+      service: node_exporter
+    rsyslog:
+      package: rsyslog
+      service: rsyslog
+  rhel8:
+    auditd:
+      package: audit
+      service: auditd
+    firewall:
+      package: firewalld
+      service: firewalld
+    node_exporter:
+      package: prometheus-node-exporter
+      service: node_exporter
+    rsyslog:
+      package: rsyslog
+      service: rsyslog
+  sles12:
+    auditd:
+      package: audit
+      service: auditd
+    firewall:
+      package: SuSEfirewall2
+      service: SuSEfirewall2
+    node_exporter:
+      package: prometheus-node-exporter
+      service: node_exporter
+    rsyslog:
+      package: rsyslog
+      service: rsyslog
+
+pxe_server_url: "http://pxe.example.local"
+pxe_output_dir: "/srv/pxe"
+iso_output_dir: "/tmp/iso-output"
+image_output_dir: "/tmp/image-output"
+
+vsphere:
+  vcenter: "vcenter.example.local"
+  datacenter: "Datacenter1"
+  cluster: "Cluster1"
+  datastore: "datastore1"
+  user: "{{ vault_vsphere_user | default('') }}"
+  password: "{{ vault_vsphere_password | default('') }}"
+
+iscsi:
+  target_ip: "192.0.2.50"
+  target_iqn: "iqn.2024-01.local:linux-image"
+
+logging:
+  rsyslog_collector_host: "log-collector01.example.local"
+  loki_url: "http://loki01.example.local:3100"
+
+orchestration:
+  marker_path: /var/lib/infra/orchestrated.done
+  wait_retries: 30
+  wait_delay: 10
+
+storage:
+  luks_enabled: false
+  luks_passphrase: "changeme"
+  disks:
+    - device: /dev/sda
+      wipe: true
+      partitions:
+        - mount: /
+          size_gb: 20
+          fs: xfs
+          grow: true
+        - mount: swap
+          size_gb: 2
+          fs: swap
+
+openscap:
+  packages:
+    default:
+      - openscap-scanner
+      - scap-security-guide
+    rhel7:
+      - openscap-scanner
+      - scap-security-guide
+    rhel8:
+      - openscap-scanner
+      - scap-security-guide
+    sles12:
+      - openscap-utils
+      - scap-security-guide
+  datastreams:
+    default: /usr/share/xml/scap/ssg/content/ssg-rhel8-ds.xml
+    rhel7: /usr/share/xml/scap/ssg/content/ssg-rhel7-ds.xml
+    rhel8: /usr/share/xml/scap/ssg/content/ssg-rhel8-ds.xml
+    sles12: /usr/share/xml/scap/ssg/content/ssg-sle12-ds.xml
+  profiles:
+    default: xccdf_org.ssgproject.content_profile_stig
+    rhel7: xccdf_org.ssgproject.content_profile_stig
+    rhel8: xccdf_org.ssgproject.content_profile_stig
+    sles12: xccdf_org.ssgproject.content_profile_stig

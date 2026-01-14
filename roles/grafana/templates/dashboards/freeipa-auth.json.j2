@@ -1,0 +1,62 @@
+{
+  "uid": "freeipa-auth",
+  "title": "FreeIPA Auth Events",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["freeipa", "auth"],
+  "time": { "from": "now-24h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "type": "query",
+        "datasource": "{{ grafana.dashboards.datasource }}",
+        "query": "label_values(host)",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": { "selected": false, "text": "All", "value": "$__all" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeSeries",
+      "title": "Kerberos Auth Failures",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 6 },
+      "targets": [
+        {
+          "expr": "sum by (host) (count_over_time({host=~\"$host\"} |= \"krb5\" |= \"FAIL\" [5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeSeries",
+      "title": "IPA Auth Success",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 6 },
+      "targets": [
+        {
+          "expr": "sum by (host) (count_over_time({host=~\"$host\"} |= \"ipa\" |= \"success\" [5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "FreeIPA Logs",
+      "datasource": "{{ grafana.dashboards.datasource }}",
+      "gridPos": { "x": 0, "y": 6, "w": 24, "h": 10 },
+      "targets": [
+        {
+          "expr": "{host=~\"$host\"} |= \"ipa\"",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

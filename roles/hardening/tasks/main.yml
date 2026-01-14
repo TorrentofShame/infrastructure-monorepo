@@ -1,0 +1,90 @@
+- name: Ensure hardening is enabled
+  ansible.builtin.assert:
+    that:
+      - apply_stig | bool
+      - hardening.enabled | bool
+    fail_msg: "Hardening role is disabled. Set apply_stig=true to run it."
+
+- name: Resolve controls and waivers paths
+  ansible.builtin.set_fact:
+    hardening_controls_path: >-
+      {{ hardening.controls_file if hardening.controls_file.startswith('/') else (role_path + '/' + hardening.controls_file) }}
+    hardening_waivers_path: >-
+      {{ hardening.waivers_file if hardening.waivers_file.startswith('/') else (playbook_dir + '/' + hardening.waivers_file) }}
+
+- name: Load hardening controls
+  ansible.builtin.include_vars:
+    file: "{{ hardening_controls_path }}"
+    name: hardening_catalog
+
+- name: Load STIG waivers
+  ansible.builtin.include_vars:
+    file: "{{ hardening_waivers_path }}"
+    name: hardening_waivers
+
+- name: Validate waiver governance fields
+  ansible.builtin.assert:
+    that:
+      - item.id is defined
+      - item.justification is defined
+      - item.justification | length > 0
+      - item.approved_by is defined
+      - item.approved_by | length > 0
+      - item.expires is defined
+      - (item.expires | to_datetime('%Y-%m-%d')) >= (ansible_date_time.date | to_datetime('%Y-%m-%d'))
+    fail_msg: "Invalid or expired waiver detected for {{ item.id | default('unknown') }}."
+  loop: "{{ hardening_waivers.waivers | default([]) }}"
+
+- name: Determine OS key
+  ansible.builtin.set_fact:
+    hardening_os_key: >-
+      {% if os_family == 'rhel' and os_version is string and os_version.startswith('7') %}rhel7
+      {% elif os_family == 'rhel' and os_version is string and os_version.startswith('8') %}rhel8
+      {% elif os_family == 'sles' %}sles12
+      {% else %}unknown
+      {% endif %}
+    hardening_service_map: "{{ os_service_map[hardening_os_key] | default(os_service_map.default) }}"
+    hardening_auditd_package: "{{ hardening_service_map.auditd.package | default(hardening.auditd.package) }}"
+    hardening_auditd_service: "{{ hardening_service_map.auditd.service | default(hardening.auditd.service) }}"
+    hardening_firewall_package: "{{ hardening_service_map.firewall.package | default(hardening.firewall.package) }}"
+    hardening_firewall_service: "{{ hardening_service_map.firewall.service | default(hardening.firewall.service) }}"
+    hardening_rsyslog_package: "{{ hardening_service_map.rsyslog.package | default('rsyslog') }}"
+    hardening_rsyslog_service: "{{ hardening_service_map.rsyslog.service | default('rsyslog') }}"
+
+- name: Build control list
+  ansible.builtin.set_fact:
+    hardening_controls: >-
+      {{ (hardening_catalog.common | default([])) + (hardening_catalog.by_os[hardening_os_key] | default([])) }}
+
+- name: Initialize hardening report
+  ansible.builtin.set_fact:
+    hardening_report: []
+
+- name: Apply controls
+  ansible.builtin.include_tasks: apply_control.yml
+  loop: "{{ hardening_controls }}"
+  loop_control:
+    loop_var: control
+
+- name: Ensure report directory exists
+  ansible.builtin.file:
+    path: "{{ hardening.report_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write hardening report
+  ansible.builtin.copy:
+    dest: "{{ hardening.report_path }}"
+    content: "{{ hardening_report | to_nice_yaml }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Fail if unimplemented controls exist
+  ansible.builtin.assert:
+    that:
+      - (hardening_report | selectattr('status', 'equalto', 'unimplemented') | list | length) == 0
+    fail_msg: "Unimplemented STIG controls detected. Review hardening report and waivers."
+  when: hardening.fail_on_unimplemented | bool

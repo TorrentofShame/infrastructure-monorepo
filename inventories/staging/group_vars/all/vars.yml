@@ -1,0 +1,5 @@
+# Staging identity settings
+ipa:
+  domain: "example.local"
+  realm: "EXAMPLE.LOCAL"
+  server: "freeipa01.example.local"

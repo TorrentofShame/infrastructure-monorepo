@@ -1,0 +1,47 @@
+# Kickstart for RHEL
+text
+lang en_US.UTF-8
+keyboard us
+timezone UTC --isUtc
+rootpw --plaintext {{ kickstart.root_password | default('changeme') }}
+reboot
+selinux --enforcing
+firewall --enabled --service=ssh
+bootloader --location=mbr
+
+{% if storage is defined and storage.disks is defined %}
+{% for disk in storage.disks %}
+{% if disk.wipe | default(true) %}clearpart --all --drives={{ disk.device | replace('/dev/', '') }} --initlabel{% endif %}
+{% endfor %}
+{% for disk in storage.disks %}
+{% for part in disk.partitions %}
+
+part {{ part.mount }} --fstype={{ part.fs }} --size={{ (part.size_gb | int) * 1024 }}{% if part.grow | default(false) %} --grow{% endif %}{% if storage.luks_enabled | default(false) and (part.luks | default(true)) %} --encrypted --passphrase={{ storage.luks_passphrase }}{% endif %}
+{% endfor %}
+{% endfor %}
+{% else %}
+autopart
+{% endif %}
+
+%packages --ignoremissing
+@^minimal-environment
+ansible-core
+%end
+
+%post --log=/root/ks-post.log
+if [ -d /run/install/repo/infra ]; then
+  mkdir -p /opt/infra
+  cp -a /run/install/repo/infra/. /opt/infra/
+  if command -v dnf >/dev/null 2>&1; then
+    dnf -y install ansible-core || true
+  elif command -v yum >/dev/null 2>&1; then
+    yum -y install ansible || true
+  fi
+  if command -v ansible-playbook >/dev/null 2>&1; then
+    cd /opt/infra
+    ANSIBLE_CONFIG=/opt/infra/ansible.cfg \
+      ansible-playbook -i /opt/infra/offline/hosts.yml playbooks/configure.yml \
+      -e @/opt/infra/offline/extra-vars.yml || true
+  fi
+fi
+%end

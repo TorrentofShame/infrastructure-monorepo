@@ -1,0 +1,21 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  pre_tasks:
+    - name: Ensure sshd_config exists
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config
+        state: touch
+        mode: "0600"
+    - name: Ensure login.defs exists
+      ansible.builtin.file:
+        path: /etc/login.defs
+        state: touch
+        mode: "0644"
+  roles:
+    - role: hardening
+      vars:
+        apply_stig: true
+        hardening:
+          install_packages: false
+          manage_services: false

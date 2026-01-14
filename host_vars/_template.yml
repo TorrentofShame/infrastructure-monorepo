@@ -1,0 +1,76 @@
+# Copy this file and rename to <hostname>.yml
+hostname: example-host-01
+os_family: rhel   # rhel or sles
+os_version: "8.10"
+
+deploy_method: pxe_iso  # pxe_iso | pxe_netboot | iscsi_image | vsphere
+depends_on: []
+pxe:
+  iso_name: example-host-01.iso
+
+storage:
+  luks_enabled: false
+  luks_passphrase: "changeme"
+  disks:
+    - device: /dev/sda
+      wipe: true
+      partitions:
+        - mount: /
+          size_gb: 20
+          fs: xfs
+          grow: true
+        - mount: swap
+          size_gb: 2
+          fs: swap
+
+roles:
+  - common
+  - hardening
+  - rsyslog_forwarder
+  - promtail
+  - domain_auth
+
+freeipa:
+  install_enabled: false
+  domain: "example.local"
+  realm: "EXAMPLE.LOCAL"
+
+domain_auth:
+  enabled: false
+  domain: "{{ ipa.domain }}"
+  realm: "{{ ipa.realm }}"
+  ipa_server: "{{ ipa.server }}"
+  join_user: "{{ vault_ipa_join_user }}"
+  join_password: "{{ vault_ipa_join_password }}"
+  sudo_groups: []
+
+rsyslog_forwarder:
+  enabled: true
+  collector_host: "log-collector01.example.local"
+  collector_port: 514
+
+promtail:
+  loki_url: "http://loki01.example.local:3100"
+  log_paths:
+    - /var/log/messages
+    - /var/log/secure
+    - /var/log/syslog
+
+web_server:
+  service_name: httpd
+  listen_port: 80
+
+vsphere:
+  template: "RHEL8-BaseTemplate"
+  vm_folder: "Staging"
+  cpu: 2
+  memory_mb: 4096
+  scsi_type: paravirtual
+  scsi_controller: paravirtual
+  networks:
+    - name: "VM Network"
+      device_type: vmxnet3
+  disks:
+    - size_gb: 40
+      type: thin
+      datastore: datastore1

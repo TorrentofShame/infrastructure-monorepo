@@ -1,0 +1,6 @@
+rsyslog_forwarder:
+  enabled: true
+  install_packages: true
+  manage_service: true
+  collector_host: ""
+  collector_port: 514

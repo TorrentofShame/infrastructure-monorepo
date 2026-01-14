@@ -1,0 +1,46 @@
+hostname: alertmanager01
+os_family: rhel
+os_version: "8.10"
+deploy_method: pxe_iso
+depends_on:
+  - freeipa01
+  - log-collector01
+roles:
+  - common
+  - hardening
+  - alertmanager
+  - rsyslog_forwarder
+  - promtail
+  - domain_auth
+alertmanager:
+  package: alertmanager
+  service: alertmanager
+  route:
+    receiver: "ops-email"
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+  receivers:
+    - name: "ops-email"
+      email_configs:
+        - to: "oncall@example.local"
+          from: "alertmanager@example.local"
+          smarthost: "smtp.example.local:25"
+          require_tls: false
+rsyslog_forwarder:
+  enabled: true
+  collector_host: "log-collector01.example.local"
+  collector_port: 514
+promtail:
+  loki_url: "http://loki01.example.local:3100"
+domain_auth:
+  enabled: true
+  domain: "{{ ipa.domain }}"
+  realm: "{{ ipa.realm }}"
+  ipa_server: "{{ ipa.server }}"
+  join_user: "{{ vault_ipa_join_user }}"
+  join_password: "{{ vault_ipa_join_password }}"
+  sudo_groups:
+    - "ops"
+pxe:
+  iso_name: alertmanager01.iso

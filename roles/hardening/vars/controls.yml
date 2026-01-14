@@ -1,0 +1,102 @@
+common:
+  - id: STIG-SSH-ROOTLOGIN
+    title: Disable SSH root login
+    severity: high
+    remediation: sshd
+  - id: STIG-SSH-EMPTY-PW
+    title: Disallow empty SSH passwords
+    severity: high
+    remediation: sshd
+  - id: STIG-SSH-AUTH-RETRIES
+    title: Limit SSH authentication retries
+    severity: medium
+    remediation: sshd
+  - id: STIG-SSH-IDLE-TIMEOUT
+    title: Enforce SSH idle timeout
+    severity: medium
+    remediation: sshd
+  - id: STIG-SSH-CLIENTALIVE-COUNT
+    title: Enforce SSH client alive count max
+    severity: medium
+    remediation: sshd
+  - id: STIG-SSH-LOGLEVEL
+    title: Enforce SSH log level
+    severity: medium
+    remediation: sshd
+  - id: STIG-SSH-PORT
+    title: Enforce SSH listen port
+    severity: medium
+    remediation: sshd
+  - id: STIG-SSH-PERMS
+    title: Secure sshd_config permissions
+    severity: medium
+    remediation: sshd_permissions
+  - id: STIG-BANNERS
+    title: Configure login banners
+    severity: medium
+    remediation: banners
+  - id: STIG-SUDO-PTY
+    title: Enforce sudo use_pty and logging
+    severity: medium
+    remediation: sudo
+  - id: STIG-SUDO-LOGFILE
+    title: Enforce sudo logfile configuration
+    severity: medium
+    remediation: sudo
+  - id: STIG-RSYSLOG-ENABLED
+    title: Ensure rsyslog is enabled
+    severity: medium
+    remediation: rsyslog
+
+by_os:
+  rhel7:
+    - id: RHEL7-AUDITD-ENABLED
+      title: Enable auditd
+      severity: high
+      remediation: auditd
+    - id: RHEL7-FIPS-ENABLED
+      title: Enable FIPS mode
+      severity: medium
+      remediation: ""
+    - id: RHEL7-PASSWORD-POLICY
+      title: Enforce password policy
+      severity: medium
+      remediation: password_policy
+    - id: RHEL7-FW-ENABLED
+      title: Enforce firewall configuration
+      severity: medium
+      remediation: firewall
+  rhel8:
+    - id: RHEL8-AUDITD-ENABLED
+      title: Enable auditd
+      severity: high
+      remediation: auditd
+    - id: RHEL8-FIPS-ENABLED
+      title: Enable FIPS mode
+      severity: medium
+      remediation: ""
+    - id: RHEL8-PASSWORD-POLICY
+      title: Enforce password policy
+      severity: medium
+      remediation: password_policy
+    - id: RHEL8-FW-ENABLED
+      title: Enforce firewall configuration
+      severity: medium
+      remediation: firewall
+  sles12:
+    - id: SLES12-AUDITD-ENABLED
+      title: Enable auditd
+      severity: high
+      remediation: auditd
+    - id: SLES12-FIPS-ENABLED
+      title: Enable FIPS mode
+      severity: medium
+      remediation: ""
+    - id: SLES12-PASSWORD-POLICY
+      title: Enforce password policy
+      severity: medium
+      remediation: password_policy
+    - id: SLES12-FW-ENABLED
+      title: Enforce firewall configuration
+      severity: medium
+      remediation: firewall

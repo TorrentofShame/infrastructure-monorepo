@@ -1,0 +1,51 @@
+- name: Resolve rsyslog package/service map
+  ansible.builtin.set_fact:
+    rsyslog_os_key: >-
+      {% if os_family == 'rhel' and os_version is string and os_version.startswith('7') %}rhel7
+      {% elif os_family == 'rhel' and os_version is string and os_version.startswith('8') %}rhel8
+      {% elif os_family == 'sles' %}sles12
+      {% else %}default
+      {% endif %}
+    rsyslog_service_map: "{{ os_service_map[rsyslog_os_key] | default(os_service_map.default) }}"
+    rsyslog_package_name: "{{ rsyslog_forwarder.package | default(rsyslog_service_map.rsyslog.package) }}"
+    rsyslog_service_name: "{{ rsyslog_forwarder.service | default(rsyslog_service_map.rsyslog.service) }}"
+
+- name: Ensure rsyslog is installed
+  ansible.builtin.package:
+    name: "{{ rsyslog_package_name }}"
+    state: present
+  when:
+    - rsyslog_forwarder.enabled | bool
+    - rsyslog_forwarder.install_packages | bool
+
+- name: Ensure rsyslog config directory exists
+  ansible.builtin.file:
+    path: /etc/rsyslog.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: rsyslog_forwarder.enabled | bool
+
+- name: Configure rsyslog forwarding
+  ansible.builtin.copy:
+    dest: /etc/rsyslog.d/90-forwarding.conf
+    content: |
+      # Managed by Ansible
+      *.* @@{{ rsyslog_forwarder.collector_host }}:{{ rsyslog_forwarder.collector_port }}
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - rsyslog_forwarder.enabled | bool
+    - rsyslog_forwarder.collector_host | length > 0
+  notify: Restart rsyslog
+
+- name: Ensure rsyslog service is enabled and started
+  ansible.builtin.service:
+    name: "{{ rsyslog_service_name }}"
+    state: started
+    enabled: true
+  when:
+    - rsyslog_forwarder.enabled | bool
+    - rsyslog_forwarder.manage_service | bool

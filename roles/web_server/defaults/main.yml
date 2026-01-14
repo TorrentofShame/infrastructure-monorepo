@@ -1,0 +1,7 @@
+web_server:
+  enabled: true
+  install_packages: true
+  manage_service: true
+  service_name: httpd
+  listen_port: 80
+  index_content: "OK"

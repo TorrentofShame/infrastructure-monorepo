@@ -1,0 +1,10 @@
+- name: Converge
+  hosts: all
+  gather_facts: false
+  roles:
+    - role: redis
+      vars:
+        redis:
+          enabled: true
+          install_packages: false
+          manage_service: false

@@ -1,0 +1,17 @@
+# STIG waivers for current environment. Replace placeholders with real approvals.
+waivers:
+  - id: RHEL7-FIPS-ENABLED
+    hosts: [all]
+    justification: "TODO: FIPS enablement pending system-level decision."
+    approved_by: "TBD"
+    expires: "2099-12-31"
+  - id: RHEL8-FIPS-ENABLED
+    hosts: [all]
+    justification: "TODO: FIPS enablement pending system-level decision."
+    approved_by: "TBD"
+    expires: "2099-12-31"
+  - id: SLES12-FIPS-ENABLED
+    hosts: [all]
+    justification: "TODO: FIPS enablement pending system-level decision."
+    approved_by: "TBD"
+    expires: "2099-12-31"

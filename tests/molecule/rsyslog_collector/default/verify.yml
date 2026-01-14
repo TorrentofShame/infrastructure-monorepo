@@ -1,0 +1,13 @@
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check collector config exists
+      ansible.builtin.stat:
+        path: /etc/rsyslog.d/10-collector.conf
+      register: collector_cfg
+
+    - name: Assert collector config exists
+      ansible.builtin.assert:
+        that:
+          - collector_cfg.stat.exists

@@ -1,0 +1,223 @@
+# Build unattended ISO images with embedded offline Ansible bundle.
+# Purpose: generate per-host ISO media for RHEL/SLES installs.
+# Usage: ansible-playbook playbooks/iso_build.yml -e "host_name=web01 os_family=rhel os_version=8.10 source_iso=/path.iso output_iso=web01.iso"
+- name: Build unattended ISO
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    iso_output_dir: "{{ playbook_dir }}/../artifacts/iso-output"
+    iso_work_dir: "{{ playbook_dir }}/../artifacts/iso-work"
+    iso_root_dir: "{{ iso_work_dir }}/iso-root"
+    volume_id: "AUTO_INSTALL"
+    kickstart_template: "{{ playbook_dir }}/../templates/iso/kickstart.ks.j2"
+    autoyast_template: "{{ playbook_dir }}/../templates/iso/autoyast.xml.j2"
+    bios_boot_image: "isolinux/isolinux.bin"
+    boot_catalog: "isolinux/boot.cat"
+    efi_boot_image: "EFI/BOOT/BOOTX64.EFI"
+    iso_bundle_dir: "{{ iso_root_dir }}/infra"
+    iso_bundle_offline_dir: "{{ iso_bundle_dir }}/offline"
+    iso_force_rebuild: false
+    boot_cfg_paths:
+      rhel:
+        - isolinux/isolinux.cfg
+        - EFI/BOOT/grub.cfg
+      sles:
+        - boot/x86_64/loader/isolinux.cfg
+        - boot/x86_64/loader/grub.cfg
+  tasks:
+    - name: Load global defaults
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../group_vars/all.yml"
+        name: global_defaults
+
+    - name: Load host vars
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../host_vars/{{ host_name }}.yml"
+        name: host_config
+      when: host_name is defined and host_name | length > 0
+
+    - name: Resolve storage config
+      ansible.builtin.set_fact:
+        storage: "{{ host_config.storage | default(global_defaults.storage) }}"
+
+    - name: Prepare offline bundle metadata
+      ansible.builtin.set_fact:
+        offline_roles: "{{ host_config.roles | default([]) }}"
+        offline_extra_vars: "{{ host_config | combine({'roles': host_config.roles | default([])}) }}"
+      when: host_name is defined and host_name | length > 0
+
+    - name: Validate ISO build inputs
+      ansible.builtin.assert:
+        that:
+          - os_family is defined
+          - os_version is defined
+          - source_iso is defined
+          - output_iso is defined
+        fail_msg: "Provide os_family, os_version, source_iso, and output_iso."
+
+    - name: Gather source ISO size
+      ansible.builtin.stat:
+        path: "{{ source_iso }}"
+      register: source_iso_stat
+
+    - name: Ensure output and work directories exist (preflight)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ iso_output_dir }}"
+        - "{{ iso_work_dir }}"
+
+    - name: Check available space for ISO build
+      ansible.builtin.command: "df -Pm {{ item | dirname }}"
+      register: iso_df
+      changed_when: false
+      loop:
+        - "{{ iso_output_dir }}"
+        - "{{ iso_work_dir }}"
+
+    - name: Validate free space for ISO build
+      ansible.builtin.assert:
+        that:
+          - iso_df.results[0].stdout_lines[1].split()[3] | int >= ((source_iso_stat.stat.size | int // 1024 // 1024) + 1024)
+          - iso_df.results[1].stdout_lines[1].split()[3] | int >= ((source_iso_stat.stat.size | int // 1024 // 1024) + 2048)
+        fail_msg: >-
+          Not enough free space for ISO build. Set iso_output_dir and iso_work_dir to a filesystem
+          with sufficient space (output: >= source ISO size + 1GiB, work: >= source ISO size + 2GiB).
+
+    - name: Ensure required tool exists
+      ansible.builtin.shell: "command -v xorriso"
+      changed_when: false
+
+    - name: Ensure working directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ iso_output_dir }}"
+        - "{{ iso_work_dir }}"
+        - "{{ iso_root_dir }}"
+
+    - name: Extract ISO to working directory
+      ansible.builtin.command: >
+        xorriso -osirrox on -indev {{ source_iso }} -extract / {{ iso_root_dir }}
+      args:
+        creates: "{{ iso_root_dir }}/.extracted"
+
+    - name: Mark extraction complete
+      ansible.builtin.file:
+        path: "{{ iso_root_dir }}/.extracted"
+        state: touch
+        mode: "0644"
+      changed_when: false
+
+    - name: Ensure ISO contents are writable
+      ansible.builtin.command: "chmod -R u+w {{ iso_root_dir }}"
+      changed_when: false
+
+    - name: Ensure offline bundle directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ iso_bundle_dir }}"
+        - "{{ iso_bundle_offline_dir }}"
+      when: host_name is defined and host_name | length > 0
+
+    - name: Copy offline bundle content into ISO
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../{{ item }}"
+        dest: "{{ iso_bundle_dir }}/"
+        mode: preserve
+        directory_mode: "0755"
+      loop:
+        - ansible.cfg
+        - playbooks
+        - roles
+        - group_vars
+        - host_vars
+        - templates
+      when: host_name is defined and host_name | length > 0
+      register: iso_bundle_copy
+
+    - name: Write offline inventory for ISO
+      ansible.builtin.copy:
+        dest: "{{ iso_bundle_offline_dir }}/hosts.yml"
+        content: |
+          all:
+            hosts:
+              localhost:
+                ansible_connection: local
+        mode: "0644"
+      when: host_name is defined and host_name | length > 0
+      register: iso_inventory_copy
+
+    - name: Write offline extra vars for ISO
+      ansible.builtin.copy:
+        dest: "{{ iso_bundle_offline_dir }}/extra-vars.yml"
+        content: "{{ offline_extra_vars | to_nice_yaml }}"
+        mode: "0600"
+      when: host_name is defined and host_name | length > 0
+      register: iso_extra_vars_copy
+
+    - name: Render answer file (Kickstart)
+      ansible.builtin.template:
+        src: "{{ kickstart_template }}"
+        dest: "{{ iso_root_dir }}/ks.cfg"
+        mode: "0644"
+      when: os_family == 'rhel'
+      register: iso_kickstart_template
+
+    - name: Render answer file (AutoYaST)
+      ansible.builtin.template:
+        src: "{{ autoyast_template }}"
+        dest: "{{ iso_root_dir }}/autoinst.xml"
+        mode: "0644"
+      when: os_family == 'sles'
+      register: iso_autoyast_template
+
+    - name: Update boot configs for unattended install
+      vars:
+        boot_paths: "{{ boot_cfg_paths[os_family] | default([]) }}"
+      ansible.builtin.lineinfile:
+        path: "{{ iso_root_dir }}/{{ item }}"
+        regexp: "{{ os_family == 'rhel' | ternary('^append', '^linux') }}"
+        line: >-
+          {{ os_family == 'rhel'
+             | ternary('append initrd=initrd.img inst.ks=cdrom:/ks.cfg',
+                       'linux /boot/x86_64/loader/linux autoyast=cdrom:/autoinst.xml') }}
+      loop: "{{ boot_paths }}"
+      when: boot_paths | length > 0
+      register: iso_boot_cfg_update
+
+    - name: Determine whether ISO rebuild is needed
+      ansible.builtin.set_fact:
+        iso_needs_rebuild: >-
+          {{
+            (iso_bundle_copy is defined and (iso_bundle_copy.results | selectattr('changed') | list | length > 0))
+            or (iso_inventory_copy is defined and iso_inventory_copy.changed | default(false))
+            or (iso_extra_vars_copy is defined and iso_extra_vars_copy.changed | default(false))
+            or (iso_kickstart_template is defined and iso_kickstart_template.changed | default(false))
+            or (iso_autoyast_template is defined and iso_autoyast_template.changed | default(false))
+            or (iso_boot_cfg_update is defined and (iso_boot_cfg_update.results | selectattr('changed') | list | length > 0))
+          }}
+
+    - name: Check whether ISO already exists
+      ansible.builtin.stat:
+        path: "{{ iso_output_dir }}/{{ output_iso }}"
+      register: iso_output_stat
+
+    - name: Build ISO
+      ansible.builtin.command: >-
+        xorriso -as mkisofs -iso-level 3 -o {{ iso_output_dir }}/{{ output_iso }}
+        -V {{ volume_id }} -J -R
+        -b {{ bios_boot_image }} -c {{ boot_catalog }}
+        -no-emul-boot -boot-load-size 4 -boot-info-table
+        {% if efi_boot_image %}-eltorito-alt-boot -e {{ efi_boot_image }} -no-emul-boot{% endif %}
+        {{ iso_root_dir }}
+      when: iso_force_rebuild | bool or not iso_output_stat.stat.exists or iso_needs_rebuild | default(false)

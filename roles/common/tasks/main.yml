@@ -1,0 +1,16 @@
+- name: Ensure common packages are installed
+  ansible.builtin.package:
+    name: "{{ common_packages }}"
+    state: present
+
+- name: Set timezone
+  ansible.builtin.timezone:
+    name: "{{ common_timezone }}"
+
+- name: Set MOTD
+  ansible.builtin.copy:
+    dest: /etc/motd
+    content: "{{ common_motd }}\n"
+    owner: root
+    group: root
+    mode: "0644"

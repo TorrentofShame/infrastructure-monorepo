@@ -1,0 +1,36 @@
+hostname: prometheus01
+os_family: rhel
+os_version: "8.10"
+deploy_method: pxe_iso
+depends_on:
+  - freeipa01
+  - log-collector01
+  - alertmanager01
+roles:
+  - common
+  - hardening
+  - prometheus
+  - rsyslog_forwarder
+  - promtail
+  - domain_auth
+prometheus:
+  package: prometheus
+  service: prometheus
+  config_path: /etc/prometheus/prometheus.yml
+rsyslog_forwarder:
+  enabled: true
+  collector_host: "log-collector01.example.local"
+  collector_port: 514
+promtail:
+  loki_url: "http://loki01.example.local:3100"
+domain_auth:
+  enabled: true
+  domain: "{{ ipa.domain }}"
+  realm: "{{ ipa.realm }}"
+  ipa_server: "{{ ipa.server }}"
+  join_user: "{{ vault_ipa_join_user }}"
+  join_password: "{{ vault_ipa_join_password }}"
+  sudo_groups:
+    - "ops"
+pxe:
+  iso_name: prometheus01.iso

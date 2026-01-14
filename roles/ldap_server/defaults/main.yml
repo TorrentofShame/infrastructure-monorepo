@@ -1,0 +1,4 @@
+ldap_server:
+  enabled: false
+  service_name: slapd
+  base_dn: "dc=example,dc=local"

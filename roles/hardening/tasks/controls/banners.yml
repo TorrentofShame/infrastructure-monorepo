@@ -1,0 +1,15 @@
+- name: "{{ control_id }} | Configure /etc/issue banner"
+  ansible.builtin.copy:
+    dest: /etc/issue
+    content: "{{ hardening.banners.issue }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: "{{ control_id }} | Configure /etc/issue.net banner"
+  ansible.builtin.copy:
+    dest: /etc/issue.net
+    content: "{{ hardening.banners.issue_net }}\n"
+    owner: root
+    group: root
+    mode: "0644"

@@ -1,0 +1,42 @@
+- name: Gather waiver entries
+  ansible.builtin.set_fact:
+    control_waiver_entries: >-
+      {{ (hardening_waivers.waivers | default([])) | selectattr('id', 'equalto', control.id) | list }}
+
+- name: Check waiver for control
+  ansible.builtin.set_fact:
+    control_waived: >-
+      {{
+        (control_waiver_entries | selectattr('hosts', 'undefined') | list | length > 0)
+        or (control_waiver_entries | selectattr('hosts', 'contains', 'all') | list | length > 0)
+        or (control_waiver_entries | selectattr('hosts', 'contains', inventory_hostname) | list | length > 0)
+      }}
+
+- name: Apply control remediation
+  ansible.builtin.include_tasks: "controls/{{ control.remediation }}.yml"
+  apply:
+    tags:
+      - stig
+      - "{{ control.id }}"
+  vars:
+    control_id: "{{ control.id }}"
+    control_title: "{{ control.title }}"
+  when:
+    - not control_waived
+    - control.remediation is defined
+    - control.remediation | length > 0
+
+- name: Record control status
+  ansible.builtin.set_fact:
+    hardening_report: >-
+      {{
+        hardening_report + [
+          {
+            'id': control.id,
+            'title': control.title,
+            'severity': control.severity,
+            'status': (control_waived | ternary('waived', (control.remediation is defined and control.remediation | length > 0) | ternary('applied', 'unimplemented'))),
+            'justification': (control_waived | ternary('See waivers file', ''))
+          }
+        ]
+      }}

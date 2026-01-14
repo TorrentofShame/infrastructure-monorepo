@@ -1,0 +1,4 @@
+- name: Restart rsyslog
+  ansible.builtin.service:
+    name: "{{ rsyslog_collector.service }}"
+    state: restarted

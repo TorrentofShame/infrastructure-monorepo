@@ -1,0 +1,73 @@
+- name: Resolve rsyslog collector package/service map
+  ansible.builtin.set_fact:
+    rsyslog_os_key: >-
+      {% if os_family == 'rhel' and os_version is string and os_version.startswith('7') %}rhel7
+      {% elif os_family == 'rhel' and os_version is string and os_version.startswith('8') %}rhel8
+      {% elif os_family == 'sles' %}sles12
+      {% else %}default
+      {% endif %}
+    rsyslog_service_map: "{{ os_service_map[rsyslog_os_key] | default(os_service_map.default) }}"
+    rsyslog_collector_package_name: "{{ rsyslog_collector.package | default(rsyslog_service_map.rsyslog.package) }}"
+    rsyslog_collector_service_name: "{{ rsyslog_collector.service | default(rsyslog_service_map.rsyslog.service) }}"
+
+- name: Install log collector package
+  ansible.builtin.package:
+    name: "{{ rsyslog_collector_package_name }}"
+    state: present
+  when:
+    - rsyslog_collector.enabled | bool
+    - rsyslog_collector.install_packages | bool
+
+- name: Ensure rsyslog config directory exists
+  ansible.builtin.file:
+    path: /etc/rsyslog.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: rsyslog_collector.enabled | bool
+
+- name: Configure rsyslog listener
+  ansible.builtin.copy:
+    dest: /etc/rsyslog.d/10-collector.conf
+    content: |
+      # Managed by Ansible
+      module(load="imtcp")
+      input(type="imtcp" port="{{ rsyslog_collector.listen_port }}")
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - rsyslog_collector.enabled | bool
+    - rsyslog_collector.listen_tcp | bool
+  notify: Restart rsyslog
+
+- name: Configure rsyslog remote storage
+  ansible.builtin.template:
+    src: remote.conf.j2
+    dest: /etc/rsyslog.d/20-remote.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: rsyslog_collector.enabled | bool
+  notify: Restart rsyslog
+
+- name: Configure logrotate for rsyslog collector
+  ansible.builtin.template:
+    src: logrotate.conf.j2
+    dest: /etc/logrotate.d/rsyslog-remote
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - rsyslog_collector.enabled | bool
+    - rsyslog_collector.logrotate.enabled | default(true) | bool
+
+- name: Ensure log collector service is enabled and started
+  ansible.builtin.service:
+    name: "{{ rsyslog_collector_service_name }}"
+    state: started
+    enabled: true
+  when:
+    - rsyslog_collector.enabled | bool
+    - rsyslog_collector.manage_service | bool
