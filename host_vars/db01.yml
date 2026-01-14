@@ -1,17 +1,18 @@
+---
 hostname: db01
 os_family: rhel
 os_version: '8.10'
 deploy_method: pxe_iso
 depends_on:
-- freeipa01
-- log-collector01
+  - freeipa01
+  - log-collector01
 roles:
-- common
-- hardening
-- postgresql
-- rsyslog_forwarder
-- promtail
-- domain_auth
+  - common
+  - hardening
+  - postgresql
+  - rsyslog_forwarder
+  - promtail
+  - domain_auth
 postgresql:
   package: postgresql-server
   service: postgresql
@@ -28,7 +29,7 @@ domain_auth:
   realm: '{{ ipa.realm }}'
   ipa_server: '{{ ipa.server }}'
   sudo_groups:
-  - db-admins
+    - db-admins
   join_user: '{{ vault_ipa_join_user }}'
   join_password: '{{ vault_ipa_join_password }}'
 pxe:

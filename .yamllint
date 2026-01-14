@@ -4,3 +4,9 @@ rules:
   line-length:
     max: 140
     level: warning
+ignore: |
+    .git/
+    .github/
+    artifacts/
+    venv/
+    .gitlab-ci.yml

@@ -3,3 +3,10 @@ skip_list:
   - name[missing]
   - yaml[comments]
   - var-naming[no-role-prefix]
+exclude_paths:
+  - .git/
+  - .github/
+  - artifacts/
+  - venv/
+  - .gitlab-ci.yml
+

@@ -10,4 +10,4 @@
     - name: Assert motd content
       ansible.builtin.assert:
         that:
-          - "Molecule Test" in (motd.content | b64decode)
+          - "'Molecule Test' in (motd.content | b64decode)"
