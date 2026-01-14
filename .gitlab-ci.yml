@@ -8,6 +8,7 @@ stages:
 default:
   image: python:3.11
   before_script:
+    - apt-get update && apt-get install -y --no-install-recommends gawk
     - pip install -r requirements.txt
     - ansible-galaxy collection install -r requirements.yml
 
