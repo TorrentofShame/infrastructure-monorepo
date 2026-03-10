@@ -1,0 +1,38 @@
+---
+type: object
+required: []
+additionalProperties: false
+properties:
+  domain_auth:
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      domain:
+        type: string
+      realm:
+        type: string
+      ipa_server:
+        type: string
+      join_user:
+        type: string
+      join_password:
+        type: string
+      packages:
+        type: object
+        required: []
+        additionalProperties: false
+        properties:
+          rhel:
+            type: array
+            items:
+              type: string
+          sles:
+            type: array
+            items:
+              type: string
+      sudo_groups:
+        type: array
+        items:
+          type: string
+

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?> 
+<xccdf:Tailoring xmlns:xccdf="http://checklists.nist.gov/xccdf/1.2" id="my-exceptions" version="1.0">
+
+    <!-- Tie the tailoring to the CIS profile you will run -->
+    <xccdf:target idref="xccdf_org.ssgproject.content_profile_stig" />
+
+    <xccdf:Rule idref="xccdf_org.ssgproject.content_rule_fapolicy_default_deny">
+        <xccdf:Result>exception</xccdf:Result>
+        <xccdf:Explanation>
+            Foobar, placeholder explanation here.
+        </xccdf:Explanation>
+    </xccdf:Rule>
+
+</xccdf:Tailoring>
+

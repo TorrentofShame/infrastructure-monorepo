@@ -1,0 +1,42 @@
+---
+$schema: "http://json-schema.org/draft-07/schema#"
+type: object
+required:
+  - hostname
+  - os_family
+  - os_version
+  - deploy_method
+  - depends_on
+  - roles
+additionalProperties: true
+properties:
+  hostname:
+    type: string
+  os_family:
+    type: string
+    enum: [rhel, sles]
+  os_version:
+    type: string
+  deploy_method:
+    type: string
+    enum:
+      - pxe_iso
+      - pxe_netboot
+      - iscsi_image
+      - vsphere
+  depends_on:
+    type: array
+    items:
+      type: string
+  roles:
+    type: array
+    items:
+      type: string
+  pxe:
+    type: object
+    additionalProperties: false
+    required: []
+    properties:
+      iso_name:
+        type: string
+

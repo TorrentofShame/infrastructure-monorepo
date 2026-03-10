@@ -1,139 +1,176 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
 import argparse
 from pathlib import Path
+from typing import List, Dict, Set, FrozenSet
+from jsonschema import Draft7Validator, ValidationError
 import sys
 import yaml
 
-REQUIRED_KEYS = {"hostname", "os_family", "os_version", "deploy_method"}
-VALID_DEPLOY_METHODS = {"vsphere", "pxe_iso", "pxe_netboot", "iscsi_image"}
-VALID_OS = {"rhel", "sles"}
-DEFAULT_VALID_FS = {"xfs", "ext4", "swap"}
-VALID_FS_BY_OS = {
-    "rhel7": {"xfs", "ext4", "swap"},
-    "rhel8": {"xfs", "ext4", "swap"},
-    "sles12": {"xfs", "ext4", "swap", "btrfs"},
-}
-REQUIRED_MOUNTS_BY_OS = {
-    "rhel7": {"/", "swap"},
-    "rhel8": {"/", "swap"},
-    "sles12": {"/", "swap"},
-}
+_KEY_TO_ROLE_CACHE: Dict[str, str] | None = None
 
+def _build_key_to_role_map() -> Dict[str, str]:
+    global _KEY_TO_ROLE_CACHE
+
+    if _KEY_TO_ROLE_CACHE is not None:
+        return _KEY_TO_ROLE_CACHE
+
+    mapping: Dict[str, str] = {}
+
+    for role_dir in ROLES_ROOT.iterdir():
+        if not role_dir.is_dir():
+            continue
+
+        candidate = role_dir / "meta" / "vars_schema.yml"
+        if not candidate.is_file():
+            continue
+
+        with candidate.open() as f:
+            fragment = yaml.safe_load(f) or {}
+
+        props = fragment.get("properties", {})
+        if not isinstance(props, dict):
+            continue
+
+        for key in props.keys():
+            mapping.setdefault(key, role_dir.name)
+
+    _KEY_TO_ROLE_CACHE = mapping
+    return mapping
+
+BASE_SCHEMA_PATH = Path(__file__).parent / "schemas" / "base_host_schema.yml"
+_BASE_SCHEMA_CACHE: dict | None = None
+
+def _load_base_schema() -> dict:
+    global _BASE_SCHEMA_CACHE
+    if _BASE_SCHEMA_CACHE is not None:
+        return _BASE_SCHEMA_CACHE
+
+    if not BASE_SCHEMA_PATH.is_file():
+        raise FileNotFoundError(f"Base host schema not found at {BASE_SCHEMA_PATH}")
+
+    with BASE_SCHEMA_PATH.open() as f:
+        data = yaml.safe_load(f) or {}
+    if not isinstance(data, dict):
+        raise ValueError(f"The schema file {BASE_SCHEMA_PATH} does not contain a mapping")
+    _BASE_SCHEMA_CACHE = data
+    return data
+
+ROLES_ROOT = Path(__file__).parent.parent / "roles"
+_ROLE_SCHEMA_CACHE: Dict[str, dict] = {}
+
+def _load_role_schema(role: str, roles_root: Path) -> dict:
+    if role in _ROLE_SCHEMA_CACHE:
+        return _ROLE_SCHEMA_CACHE[role]
+
+    candidate = roles_root / role / "meta" / "vars_schema.yml"
+
+    if not candidate.is_file():
+        _ROLE_SCHEMA_CACHE[role] = {}
+        return {}
+
+    with candidate.open() as f:
+        fragment = yaml.safe_load(f) or {}
+
+    if not isinstance(fragment, dict):
+        raise ValueError(f"Invalid schema fragment in {candidate}")
+
+    _ROLE_SCHEMA_CACHE[role] = fragment
+    return fragment
+
+def merge_schemas(base: dict, fragments: list[dict]) -> dict:
+    merged = dict(base)
+    merged_props = dict(merged.get("properties", {}))
+
+    merged_required = set(merged.get("required", []))
+
+    for frag in fragments:
+        if isinstance(frag.get("required"), list):
+            merged_required.update(frag["required"])
+
+        frag_props = frag.get("properties", {})
+        if isinstance(frag_props, dict):
+            merged_props.update(frag_props)
+
+    merged["properties"] = merged_props
+    if merged_required:
+        merged["required"] = sorted(merged_required)
+
+    return merged
+
+_VALIDATOR_CACHE: Dict[FrozenSet[str], Draft7Validator] = {}
+
+def _validator_for_roles(role_names, List[str], roles_root: Path) -> Draft7Validator:
+    role_set = frozenset(role_names)
+
+    if role_set in _VALIDATOR_CACHE:
+        return _VALIDATOR_CACHE[role_set]
+
+    fragments = [_load_role_schema(r, roles_root) for r in role_set]
+    combined_schema = merge_schemas(_load_base_schema(), fragments)
+
+    validator = Draft7Validator(combined_schema)
+    _VALIDATOR_CACHE[role_set] = validator
+    return validator
+
+def validate_host(path: Path) -> List[str]:
+    try:
+        data = yaml.safe_load(path.read_text()) or {}
+    except Exception as e:
+        return [f"{path}: failed to parse YAML - {e}"]
+
+    role_names: List[str] = data.get("roles", [])
+    validator = _validator_for_roles(role_names, ROLES_ROOT)
+
+    errors: List[str] = []
+    for err in sorted(validator.iter_errors(data), key=lambda e: e.path):
+        location = ".".join(str(p) for p in err.absolute_path)
+        if location:
+            msg = f"{path}: {location}: {err.message}"
+        else:
+            msg = f"{path}: {err.message}"
+        errors.append(msg)
+
+    key_to_role = _build_key_to_role_map()
+
+    declared_roles: Set[str] = set(role_names)
+
+    base_schema = _load_base_schema()
+    base_props = base_schema.get("properties", {})
+    if not isinstance(base_props, dict):
+        raise ValueError(f"Invalid `properties` in {BASE_SCHEMA_PATH}")
+    base_top_keys = base_props.keys()
+
+    for top_key in data.keys():
+        if top_key in base_top_keys:
+            continue
+
+    owning_role = key_to_role.get(top_key)
+    if owning_role is None:
+        continue
+
+    if owning_role not in declared_roles:
+        errors.append(
+            f"{path}: top-level key '{top_key}' belongs to role "
+            f"'{owning_role}' but that role is not listed in the host's "
+            f"`roles:` array"
+        )
+
+    return errors
 
 def load_yaml(path: Path):
     try:
         return yaml.safe_load(path.read_text()) or {}
-    except Exception as exc:
-        raise ValueError(f"Failed to parse {path}: {exc}")
-
-
-def validate_host(path: Path) -> list[str]:
-    data = load_yaml(path)
-    errors = []
-    missing = REQUIRED_KEYS - set(data)
-    if missing:
-        errors.append(f"{path}: missing keys: {', '.join(sorted(missing))}")
-    os_family = data.get("os_family")
-    if os_family and os_family not in VALID_OS:
-        errors.append(f"{path}: os_family must be one of {sorted(VALID_OS)}")
-    deploy_method = data.get("deploy_method")
-    if deploy_method and deploy_method not in VALID_DEPLOY_METHODS:
-        errors.append(
-            f"{path}: deploy_method must be one of {sorted(VALID_DEPLOY_METHODS)}"
-        )
-
-    if deploy_method == "vsphere":
-        vsphere_cfg = data.get("vsphere", {})
-        if not isinstance(vsphere_cfg, dict):
-            errors.append(f"{path}: vsphere must be a mapping for vsphere deploy_method")
-        elif "template" not in vsphere_cfg and "guest_id" not in vsphere_cfg:
-            errors.append(f"{path}: vsphere.template or vsphere.guest_id is required")
-
-    if deploy_method in {"pxe_iso", "pxe_netboot"}:
-        pxe_cfg = data.get("pxe", {})
-        if not isinstance(pxe_cfg, dict):
-            errors.append(f"{path}: pxe must be a mapping for PXE deploy_method")
-        elif deploy_method == "pxe_iso" and "iso_name" not in pxe_cfg:
-            errors.append(f"{path}: pxe.iso_name is required for pxe_iso")
-
-    os_family = data.get("os_family")
-    os_version = data.get("os_version")
-    if os_family == "rhel" and isinstance(os_version, str) and os_version.startswith("7"):
-        os_key = "rhel7"
-    elif os_family == "rhel" and isinstance(os_version, str) and os_version.startswith("8"):
-        os_key = "rhel8"
-    elif os_family == "sles":
-        os_key = "sles12"
-    else:
-        os_key = "default"
-
-    valid_fs = VALID_FS_BY_OS.get(os_key, DEFAULT_VALID_FS)
-    required_mounts = REQUIRED_MOUNTS_BY_OS.get(os_key, {"/"})
-
-    storage_cfg = data.get("storage")
-    if storage_cfg is not None:
-        if not isinstance(storage_cfg, dict):
-            errors.append(f"{path}: storage must be a mapping")
-        else:
-            mounts_seen = set()
-            disks = storage_cfg.get("disks", [])
-            if disks and not isinstance(disks, list):
-                errors.append(f"{path}: storage.disks must be a list")
-            elif isinstance(disks, list):
-                for disk in disks:
-                    if not isinstance(disk, dict):
-                        errors.append(f"{path}: storage.disks entries must be mappings")
-                        continue
-                    if "device" not in disk:
-                        errors.append(f"{path}: storage.disks.device is required")
-                    parts = disk.get("partitions", [])
-                    if parts and not isinstance(parts, list):
-                        errors.append(f"{path}: storage.disks.partitions must be a list")
-                        continue
-                    for part in parts:
-                        if not isinstance(part, dict):
-                            errors.append(f"{path}: storage.partitions entries must be mappings")
-                            continue
-                        if "mount" not in part:
-                            errors.append(f"{path}: storage.partitions.mount is required")
-                        if "fs" not in part:
-                            errors.append(f"{path}: storage.partitions.fs is required")
-                        elif part.get("fs") not in valid_fs:
-                            errors.append(f"{path}: storage.partitions.fs must be one of {sorted(valid_fs)} for {os_key}")
-                        if "size_gb" not in part:
-                            errors.append(f"{path}: storage.partitions.size_gb is required")
-                        elif not isinstance(part.get("size_gb"), int):
-                            errors.append(f"{path}: storage.partitions.size_gb must be an integer")
-                        if part.get("mount") == "swap" and part.get("fs") != "swap":
-                            errors.append(f"{path}: swap mount must use fs=swap")
-                        if "mount" in part:
-                            if part["mount"] in mounts_seen:
-                                errors.append(f"{path}: duplicate mount point {part['mount']}")
-                            mounts_seen.add(part["mount"])
-            if required_mounts:
-                missing_mounts = required_mounts - mounts_seen
-                if missing_mounts:
-                    errors.append(
-                        f"{path}: storage.partitions must include mounts {sorted(missing_mounts)} for {os_key}"
-                    )
-            if storage_cfg.get("luks_enabled") and not storage_cfg.get("luks_passphrase"):
-                errors.append(f"{path}: storage.luks_passphrase is required when luks_enabled is true")
-    depends_on = data.get("depends_on", [])
-    if depends_on and not isinstance(depends_on, list):
-        errors.append(f"{path}: depends_on must be a list of hostnames")
-    elif isinstance(depends_on, list):
-        for dep in depends_on:
-            if not isinstance(dep, str):
-                errors.append(f"{path}: depends_on must contain only strings")
-    return errors
-
+    except Exception as e:
+        raise ValueError(f"Failed to parse {path}: {e}")
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--host-vars",
         default="host_vars",
-        help="Directory containing host var files",
+        help="Directory containing host var files"
     )
     args = parser.parse_args()
 
@@ -149,7 +186,6 @@ def main() -> int:
             continue
         errors.extend(validate_host(path))
 
-    # build dependency graph for cycle detection
     graph = {}
     for path in host_vars_path.glob("*.yml"):
         if path.name.startswith("_template"):
@@ -163,24 +199,23 @@ def main() -> int:
         data = load_yaml(path)
         for dep in data.get("depends_on", []):
             if dep not in host_names:
-                errors.append(f\"{path}: depends_on references unknown host '{dep}'\")
+                errors.append(f"{path}: depends_on references unknown host '{dep}'")
 
-    # detect cycles
-    temp = set()
-    perm = set()
+    tmp: set[str] = set()
+    perm: set[str] = set()
 
-    def visit(node, stack):
+    def visit(node: str, stack: list[str]) -> None:
         if node in perm:
             return
-        if node in temp:
+        if node in tmp:
             cycle = " -> ".join(stack + [node])
-            errors.append(f\"dependency cycle detected: {cycle}\")
+            errors.append(f"dependency cycle detected: {cycle}")
             return
-        temp.add(node)
+
+        tmp.add(node)
         for dep in graph.get(node, []):
-            if dep in graph:
-                visit(dep, stack + [node])
-        temp.remove(node)
+            visit(dep, stack + [node])
+        tmp.remove(node)
         perm.add(node)
 
     for node in graph:
@@ -192,9 +227,8 @@ def main() -> int:
             print(f"- {err}")
         return 1
 
-    print("Configuration validation passed.")
+    print("Configuration validation passed")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

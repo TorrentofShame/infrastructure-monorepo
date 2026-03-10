@@ -8,3 +8,5 @@ shared_text.txt
 venv
 artifacts/
 reports/
+.vscode/
+
